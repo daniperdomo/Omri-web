@@ -13,8 +13,7 @@ const SLIDES = [
     oldPrice: 'PVR 559,00 €',
     buyUrl: '#buy-washer',
     detailsUrl: '#details-washer',
-    image: '/hero_washer_dryer.png',
-    bgGradient: 'radial-gradient(circle at 75% 50%, #242428 0%, #131316 65%, #0A0A0C 100%)'
+    bgImage: '/slide1-hero.png'
   },
   {
     id: 2,
@@ -27,8 +26,8 @@ const SLIDES = [
     oldPrice: 'PVR 1.199,00 €',
     buyUrl: '#buy-phone',
     detailsUrl: '#details-phone',
-    image: '/hero_phone.png',
-    bgGradient: 'radial-gradient(circle at 75% 50%, #29242F 0%, #16131C 65%, #0C0A0F 100%)'
+    bgGradient: 'radial-gradient(circle at 75% 50%, #29242F 0%, #16131C 65%, #0C0A0F 100%)',
+    image: '/hero_phone.png'
   }
 ];
 
@@ -65,14 +64,25 @@ export default function Hero() {
       <div className="hero-slider">
         {SLIDES.map((slide, index) => {
           const isActive = index === currentSlide;
+          const slideStyle = slide.bgImage 
+            ? { 
+                backgroundImage: `url(${slide.bgImage})`, 
+                backgroundSize: 'cover', 
+                backgroundPosition: 'center' 
+              }
+            : { background: slide.bgGradient };
+
           return (
             <div
               key={slide.id}
-              className={`hero-slide ${isActive ? 'active' : ''}`}
-              style={{ background: slide.bgGradient }}
+              className={`hero-slide ${isActive ? 'active' : ''} ${slide.bgImage ? 'full-bg-slide' : ''}`}
+              style={slideStyle}
             >
-              <div className="hero-container">
-                {/* Left Content Details */}
+              {/* Dark overlay for full background slide to ensure text readability */}
+              {slide.bgImage && <div className="slide-overlay" />}
+
+              <div className={`hero-container ${slide.bgImage ? 'single-col' : ''}`}>
+                {/* Content Details */}
                 <div className="hero-content">
                   <span className="hero-brand">{slide.brand}</span>
                   <h1 className="hero-title">{slide.title}</h1>
@@ -103,14 +113,16 @@ export default function Hero() {
                   </div>
                 </div>
 
-                {/* Right Product Image */}
-                <div className="hero-image-wrapper">
-                  <img
-                    src={slide.image}
-                    alt={slide.title}
-                    className="hero-img"
-                  />
-                </div>
+                {/* Right Product Image (Only rendered if no full bgImage is used) */}
+                {slide.image && !slide.bgImage && (
+                  <div className="hero-image-wrapper">
+                    <img
+                      src={slide.image}
+                      alt={slide.title}
+                      className="hero-img"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           );
