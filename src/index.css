@@ -630,7 +630,7 @@ button {
 .hero-section {
   position: relative;
   width: 100%;
-  height: 580px;
+  height: 640px;
   background: var(--hero-bg-gradient);
   overflow: hidden;
   color: #FFFFFF;
@@ -682,7 +682,7 @@ button {
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(90deg, rgba(15, 15, 18, 0.75) 0%, rgba(15, 15, 18, 0.35) 55%, rgba(15, 15, 18, 0.05) 100%);
+  background: linear-gradient(90deg, rgba(15, 15, 18, 0.88) 0%, rgba(15, 15, 18, 0.7) 35%, rgba(15, 15, 18, 0.25) 60%, rgba(15, 15, 18, 0.0) 100%);
   z-index: 1;
 }
 
@@ -722,7 +722,8 @@ button {
   margin-bottom: 16px;
   background: rgba(229, 213, 184, 0.12);
   color: var(--omri-cream-light);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
 }
 
 .hero-promo {
@@ -806,6 +807,11 @@ button {
   position: relative;
 }
 
+.hero-image-wrapper.hero-image-center {
+  width: 100%;
+  grid-column: 1 / -1;
+}
+
 .hero-img {
   max-height: 450px;
   max-width: 100%;
@@ -828,7 +834,8 @@ button {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -975,4 +982,475 @@ button {
 .demo-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+}
+
+/* ==========================================================================
+   SECTION 2 - SHOWCASE GRID (BRANDED WITH OMRI BEIGE ELEGANCE)
+   ========================================================================== */
+.showcase-section {
+  position: relative;
+  background-color: #FAF8F5;
+  padding: 100px 0 128px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(232, 220, 181, 0.25);
+}
+
+.showcase-bg-rings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1600px;
+  height: 1000px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.9;
+}
+
+.showcase-bg-rings svg {
+  width: 100%;
+  height: 100%;
+}
+
+.showcase-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 56px;
+  position: relative;
+  z-index: 2;
+}
+
+.showcase-grid {
+  display: grid;
+  grid-template-columns: 1.22fr 0.88fr 1fr;
+  gap: 56px;
+  align-items: start;
+}
+
+.showcase-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.showcase-img-box {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(28, 28, 28, 0.07);
+  background-color: #FFFFFF;
+}
+
+.showcase-card-large .showcase-img-box {
+  width: 100%;
+  aspect-ratio: 1 / 1.15;
+  background-color: #121214;
+}
+
+.showcase-img-box-square {
+  width: 270px;
+  height: 270px;
+  border-radius: 24px;
+  background-color: #FAF6ED;
+}
+
+.showcase-img-box-pop {
+  width: 100%;
+  aspect-ratio: 1 / 1.12;
+  border-radius: 24px;
+  background-color: #FAF6ED;
+}
+
+.showcase-brand-tag {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 5;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  padding: 5px 14px;
+  border-radius: 99px;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.showcase-brand-tag.omri-tag {
+  background-color: rgba(28, 28, 28, 0.85);
+  color: var(--omri-cream);
+  border: 1px solid rgba(232, 220, 181, 0.4);
+}
+
+.showcase-brand-tag.casio-tag {
+  background-color: rgba(232, 220, 181, 0.92);
+  color: var(--omri-black);
+  border: 1px solid rgba(28, 28, 28, 0.1);
+}
+
+.showcase-brand-tag.cubitt-tag {
+  background-color: rgba(28, 28, 28, 0.85);
+  color: var(--omri-cream-light);
+  border: 1px solid rgba(232, 220, 181, 0.3);
+}
+
+.showcase-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.showcase-card:hover .showcase-img {
+  transform: scale(1.03);
+}
+
+.showcase-info {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.showcase-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--omri-black);
+  line-height: 1.22;
+  margin-bottom: 14px;
+  letter-spacing: -0.5px;
+}
+
+.showcase-card-middle .showcase-title {
+  font-size: 29px;
+}
+
+.showcase-desc {
+  font-size: 15px;
+  color: #555558;
+  line-height: 1.6;
+  margin-bottom: 24px;
+  font-weight: 400;
+  max-width: 95%;
+}
+
+.showcase-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--omri-black);
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.showcase-link:hover {
+  color: #7A6530;
+}
+
+.omri-bar {
+  width: 32px;
+  height: 4px;
+  background-color: var(--omri-cream);
+  border-radius: 2px;
+  display: inline-block;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.showcase-link:hover .omri-bar {
+  width: 44px;
+  background-color: var(--omri-cream-hover);
+}
+
+@media (max-width: 1024px) {
+  .showcase-grid {
+    grid-template-columns: 1fr;
+    gap: 56px;
+  }
+  
+  .showcase-img-box-square {
+    width: 100%;
+    height: 340px;
+  }
+}
+
+/* ==========================================================================
+   FOOTER STYLES (OMRI MINIMALIST LUXURY FOOTER)
+   ========================================================================== */
+.omri-footer {
+  background-color: #FFFFFF;
+  border-top: 1px solid rgba(28, 28, 28, 0.08);
+  padding: 80px 0 32px;
+  color: var(--omri-black);
+}
+
+.footer-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 56px;
+  display: flex;
+  flex-direction: column;
+}
+
+.footer-columns-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(200px, 300px));
+  gap: 80px;
+  margin-bottom: 64px;
+}
+
+.footer-col-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--omri-black);
+  margin-bottom: 22px;
+  letter-spacing: -0.2px;
+}
+
+.footer-links {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+}
+
+.footer-links a {
+  font-size: 13px;
+  color: #666668;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  font-weight: 400;
+}
+
+.footer-links a:hover {
+  color: var(--omri-black);
+}
+
+.footer-legal-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid rgba(28, 28, 28, 0.08);
+  padding-top: 36px;
+  margin-bottom: 24px;
+  font-size: 12px;
+  color: #77777A;
+}
+
+.legal-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.legal-divider {
+  color: rgba(28, 28, 28, 0.2);
+}
+
+.legal-left a {
+  color: #77777A;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.legal-left a:hover {
+  color: var(--omri-black);
+}
+
+.legal-right {
+  font-size: 12px;
+  color: #77777A;
+}
+
+/* Contenedor que recorta los bordes transparentes vacíos del PNG */
+.footer-brand-logo-wrapper {
+  width: 100vw;
+  height: 400px; /* <--- 1. ALTURA VISIBLE: Aumenta (ej. 220px) o reduce (ej. 140px) para cambiar el alto de la franja */
+  position: relative;
+  left: 50%;
+  right: 50%;
+  margin-left: -50vw;
+  margin-right: -50vw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  overflow: hidden; /* <--- Recorta cualquier sobrante fuera de la altura especificada */
+  background-color: #FFFFFF;
+}
+
+/* Imagen del logo ampliada dentro del contenedor */
+.footer-giant-logo {
+  width: 100%;
+  max-width: 712px; /* <--- ANCHO MÁXIMO DEL LOGO (reducido 10% más) */
+  height: auto;
+  display: block;
+  object-fit: contain;
+  transform: scale(1.36); /* <--- ZOOM/AMPLIACIÓN (reducido 10% más) */
+  transform-origin: center center;
+  /* translateY(0px) <--- 3. DESPLAZAMIENTO VERTICAL: Agrega p.ej. transform: scale(1.36) translateY(-10px); si quieres subirlo/bajarlo */
+}
+
+@media (max-width: 900px) {
+  .footer-columns-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  
+  .footer-legal-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+/* ==========================================================================
+   SECTION 3 - LATEST DROPS (ÚLTIMOS LANZAMIENTOS)
+   ========================================================================== */
+.drops-section {
+  position: relative;
+  background-color: #FAF8F5;
+  padding: 104px 0 128px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(232, 220, 181, 0.25);
+}
+
+.drops-bg-rings {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1700px;
+  height: 1100px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.85;
+}
+
+.drops-bg-rings svg {
+  width: 100%;
+  height: 100%;
+}
+
+.drops-container {
+  max-width: 1540px;
+  margin: 0 auto;
+  padding: 0 48px;
+  position: relative;
+  z-index: 2;
+}
+
+.drops-header {
+  margin-bottom: 36px;
+}
+
+.drops-section-title {
+  font-size: 38px;
+  font-weight: 800;
+  color: var(--omri-black);
+  letter-spacing: -0.8px;
+  text-transform: uppercase;
+}
+
+.drops-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.drop-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.drop-img-box {
+  width: 100%;
+  aspect-ratio: 1 / 1.32;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(28, 28, 28, 0.07);
+  background-color: #FFFFFF;
+  position: relative;
+}
+
+.drop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.drop-card:hover .drop-img {
+  transform: scale(1.04);
+}
+
+.drop-info {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.drop-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--omri-black);
+  line-height: 1.25;
+  margin-bottom: 8px;
+  letter-spacing: -0.3px;
+  text-transform: uppercase;
+}
+
+.drop-desc {
+  font-size: 14px;
+  color: #555558;
+  line-height: 1.55;
+  margin-bottom: 18px;
+  font-weight: 400;
+  max-width: 95%;
+}
+
+.drop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--omri-black);
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.drop-link:hover {
+  color: #7A6530;
+}
+
+.drop-link:hover .omri-bar {
+  width: 42px;
+  background-color: var(--omri-cream-hover);
+}
+
+@media (max-width: 1100px) {
+  .drops-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 36px;
+  }
+}
+
+@media (max-width: 640px) {
+  .drops-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
 }

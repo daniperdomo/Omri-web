@@ -4,30 +4,28 @@ import { ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 const SLIDES = [
   {
     id: 1,
-    brand: 'omri home',
-    title: 'Front Load Washer Dryer',
-    badge: '8kg Intelligent Care',
-    promo: 'Lanzamiento Exclusivo | 80€ de descuento',
-    price: '479,00 €',
-    energyClass: 'D',
-    oldPrice: 'PVR 559,00 €',
-    buyUrl: '#buy-washer',
-    detailsUrl: '#details-washer',
+    alt: 'Omri Hero Slide 1',
     bgImage: '/slide1-hero.png'
   },
   {
     id: 2,
-    brand: 'omri mobile',
-    title: 'Omri AURA X1 Ultra Titanium',
-    badge: '5G Flagship',
-    promo: 'Oferta de Bienvenida | Envío Express Gratis',
-    price: '999,00 €',
-    energyClass: null,
-    oldPrice: 'PVR 1.199,00 €',
-    buyUrl: '#buy-phone',
-    detailsUrl: '#details-phone',
-    bgGradient: 'radial-gradient(circle at 75% 50%, #29242F 0%, #16131C 65%, #0C0A0F 100%)',
-    image: '/hero_phone.png'
+    alt: 'Omri Hero Slide 2',
+    bgImage: '/slide2-hero.png'
+  },
+  {
+    id: 3,
+    alt: 'Omri Hero Slide 3',
+    bgImage: '/slide3-hero.png'
+  },
+  {
+    id: 4,
+    alt: 'Omri Hero Slide 4',
+    bgImage: '/slide4-hero.png'
+  },
+  {
+    id: 5,
+    alt: 'Omri Hero Slide 5',
+    bgImage: '/slide5-hero.png'
   }
 ];
 
@@ -78,52 +76,18 @@ export default function Hero() {
               className={`hero-slide ${isActive ? 'active' : ''} ${slide.bgImage ? 'full-bg-slide' : ''}`}
               style={slideStyle}
             >
-              {/* Dark overlay for full background slide to ensure text readability */}
-              {slide.bgImage && <div className="slide-overlay" />}
-
-              <div className={`hero-container ${slide.bgImage ? 'single-col' : ''}`}>
-                {/* Content Details */}
-                <div className="hero-content">
-                  <span className="hero-brand">{slide.brand}</span>
-                  <h1 className="hero-title">{slide.title}</h1>
-                  
-                  {slide.badge && (
-                    <span className="hero-badge-pill">{slide.badge}</span>
-                  )}
-                  
-                  <p className="hero-promo">{slide.promo}</p>
-                  
-                  <div className="hero-price-row">
-                    <span className="hero-price-main">{slide.price}</span>
-                    {slide.energyClass && (
-                      <span className="energy-tag">{slide.energyClass}</span>
-                    )}
-                    {slide.oldPrice && (
-                      <span className="hero-price-old">{slide.oldPrice}</span>
-                    )}
-                  </div>
-                  
-                  <div className="hero-actions">
-                    <a href={slide.buyUrl} className="btn-primary-omri">
-                      Comprar ahora
-                    </a>
-                    <a href={slide.detailsUrl} className="btn-link-white">
-                      Descubre más <ChevronRight size={18} />
-                    </a>
-                  </div>
-                </div>
-
-                {/* Right Product Image (Only rendered if no full bgImage is used) */}
-                {slide.image && !slide.bgImage && (
-                  <div className="hero-image-wrapper">
+              {/* Product Image (Only rendered if no full bgImage is used) */}
+              {slide.image && !slide.bgImage && (
+                <div className="hero-container">
+                  <div className="hero-image-wrapper hero-image-center">
                     <img
                       src={slide.image}
-                      alt={slide.title}
+                      alt={slide.alt}
                       className="hero-img"
                     />
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -175,3 +139,4 @@ export default function Hero() {
     </section>
   );
 }
+
