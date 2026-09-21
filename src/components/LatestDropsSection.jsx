@@ -38,15 +38,6 @@ const DROPS = [
 export default function LatestDropsSection() {
   return (
     <section className="drops-section">
-      {/* Background SVG decorative concentric outline lines in OMRI cream tone */}
-      <div className="drops-bg-rings" aria-hidden="true">
-        <svg viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="600" cy="220" r="220" stroke="rgba(232, 220, 181, 0.45)" strokeWidth="1.5" fill="none" />
-          <circle cx="600" cy="220" r="380" stroke="rgba(232, 220, 181, 0.3)" strokeWidth="1.5" fill="none" />
-          <circle cx="600" cy="220" r="560" stroke="rgba(232, 220, 181, 0.2)" strokeWidth="1.5" fill="none" />
-          <circle cx="600" cy="220" r="740" stroke="rgba(232, 220, 181, 0.1)" strokeWidth="1.5" fill="none" />
-        </svg>
-      </div>
 
       <div className="drops-container">
         {/* Section Header */}

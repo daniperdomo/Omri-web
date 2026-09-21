@@ -6,7 +6,7 @@
   --omri-cream-hover: #DFD2A7;
   --text-dark: #1C1C1C;
   --text-muted: #666666;
-  --bg-light: #F8F8F8;
+  --bg-light: #F7F7F7;
   --bg-white: #FFFFFF;
   --nav-height: 50px;
   --hero-bg-gradient: radial-gradient(circle at 75% 50%, #242428 0%, #131316 65%, #0A0A0C 100%);
@@ -163,9 +163,16 @@ button {
   z-index: 10;
 }
 
-.nav-link:hover::after {
+.nav-link:hover::after,
+.nav-link.brand-selected::after {
   transform: scaleX(1);
 }
+
+.nav-link.brand-selected {
+  color: var(--omri-black);
+  font-weight: 700;
+}
+
 
 .nav-actions {
   display: flex;
@@ -985,31 +992,41 @@ button {
 }
 
 /* ==========================================================================
-   SECTION 2 - SHOWCASE GRID (BRANDED WITH OMRI BEIGE ELEGANCE)
+   UNIFIED SHOWCASE & DROPS FLOW (SECTIONS 2 & 3 UNIFIED CONTINUOUS BACKGROUND)
    ========================================================================== */
-.showcase-section {
+.unified-showcase-flow {
   position: relative;
-  background-color: #FAF8F5;
-  padding: 100px 0 128px;
+  background-color: var(--bg-light);
   overflow: hidden;
-  border-bottom: 1px solid rgba(232, 220, 181, 0.25);
+  border-bottom: none;
 }
 
-.showcase-bg-rings {
+.unified-bg-canvas {
   position: absolute;
-  top: 50%;
+  top: 0;
   left: 50%;
-  transform: translate(-50%, -50%);
-  width: 1600px;
-  height: 1000px;
+  transform: translateX(-50%);
+  width: 100%;
+  min-width: 1600px;
+  height: 100%;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
-.showcase-bg-rings svg {
+.unified-bg-canvas svg {
   width: 100%;
   height: 100%;
+  display: block;
+}
+
+.showcase-section {
+  position: relative;
+  background-color: transparent;
+  padding: 96px 0 40px;
+  overflow: visible;
+  border-bottom: none;
+  z-index: 2;
 }
 
 .showcase-container {
@@ -1050,14 +1067,14 @@ button {
   width: 270px;
   height: 270px;
   border-radius: 24px;
-  background-color: #FAF6ED;
+  background-color: #FFFFFF;
 }
 
 .showcase-img-box-pop {
   width: 100%;
   aspect-ratio: 1 / 1.12;
   border-radius: 24px;
-  background-color: #FAF6ED;
+  background-color: #FFFFFF;
 }
 
 .showcase-brand-tag {
@@ -1167,6 +1184,10 @@ button {
 }
 
 @media (max-width: 1024px) {
+  .showcase-section {
+    padding: 64px 0 28px;
+  }
+
   .showcase-grid {
     grid-template-columns: 1fr;
     gap: 56px;
@@ -1316,27 +1337,11 @@ button {
    ========================================================================== */
 .drops-section {
   position: relative;
-  background-color: #FAF8F5;
-  padding: 104px 0 128px;
-  overflow: hidden;
-  border-bottom: 1px solid rgba(232, 220, 181, 0.25);
-}
-
-.drops-bg-rings {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 1700px;
-  height: 1100px;
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0.85;
-}
-
-.drops-bg-rings svg {
-  width: 100%;
-  height: 100%;
+  background-color: transparent;
+  padding: 40px 0 120px;
+  overflow: visible;
+  border-bottom: none;
+  z-index: 2;
 }
 
 .drops-container {
@@ -1442,6 +1447,10 @@ button {
 }
 
 @media (max-width: 1100px) {
+  .drops-section {
+    padding: 28px 0 80px;
+  }
+
   .drops-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 36px;
@@ -1454,3 +1463,1262 @@ button {
     gap: 40px;
   }
 }
+
+/* ==========================================================================
+   PRODUCT DETAIL PAGE (PDP) — GIGANTIC UNIFIED MODAL CANVAS (REFERENCE STYLE)
+   ========================================================================== */
+.pdp-page-wrapper {
+  background-color: #ECECEC;
+  min-height: 100vh;
+  padding: 24px 24px 80px;
+}
+
+.pdp-page-container {
+  max-width: 1560px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+}
+
+/* Back button */
+.pdp-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #555555;
+  background: none;
+  border: none;
+  cursor: pointer;
+  margin-bottom: 20px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  transition: all var(--transition-fast);
+}
+
+.pdp-back-btn:hover {
+  color: #111111;
+  background-color: rgba(0, 0, 0, 0.05);
+  transform: translateX(-2px);
+}
+
+/* ── GIGANTIC UNIFIED CONTAINER (The "Modal" Card) ── */
+.pdp-giant-card {
+  background-color: #FFFFFF;
+  border-radius: 40px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: 0 10px 48px rgba(0, 0, 0, 0.06);
+  padding: 64px 72px 72px;
+  position: relative;
+  width: 100%;
+}
+
+/* 2-Column Grid inside the Giant Card (Reference proportions) */
+.pdp-card-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 72px;
+  align-items: start;
+}
+
+/* ── LEFT COLUMN: Giant Gallery (Vertical thumbnails on left, main image on right) ── */
+.pdp-gallery-col {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+/* Vertical Thumbnails Column to the left of the main image */
+.pdp-thumbnails-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.pdp-thumb-btn {
+  width: 64px;
+  height: 64px;
+  border: 1.5px solid transparent;
+  background-color: transparent;
+  padding: 4px;
+  cursor: pointer;
+  position: relative;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pdp-thumb-btn:hover {
+  border-color: rgba(0, 0, 0, 0.2);
+  transform: scale(1.05);
+}
+
+.pdp-thumb-btn.active {
+  border-color: #111827;
+  box-shadow: 0 0 0 1px #111827;
+  background-color: #FAFAFA;
+}
+
+.pdp-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.pdp-main-image-surface {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 600px;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  position: relative;
+}
+
+.pdp-main-img {
+  width: 100%;
+  height: 100%;
+  max-height: 580px;
+  object-fit: contain;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pdp-main-image-surface:hover .pdp-main-img {
+  transform: scale(1.03);
+}
+
+/* Floating Zoom Indicator Button */
+.pdp-zoom-btn {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #F3F4F6;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4B5563;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.pdp-zoom-btn:hover {
+  background-color: #E5E7EB;
+  color: #111111;
+  transform: scale(1.08);
+}
+
+/* ── RIGHT COLUMN: Product Info & Purchasing ── */
+.pdp-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Rating Row */
+.pdp-rating-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pdp-stars {
+  display: flex;
+  gap: 2px;
+}
+
+.pdp-review-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: #374151;
+}
+
+/* Title (Large & Bold like in Reference) */
+.pdp-title {
+  font-size: 38px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.8px;
+  line-height: 1.18;
+  margin-bottom: 12px;
+}
+
+/* Badge (GPS pill) */
+.pdp-badge-wrapper {
+  margin-bottom: 16px;
+}
+
+.pdp-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #4B5563;
+  background-color: #E5E7EB;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+/* Price Block */
+.pdp-price-block {
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pdp-price {
+  font-size: 24px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.pdp-secondary-currency {
+  font-size: 14.5px;
+  font-weight: 400;
+  color: #4B5563;
+  margin: 0;
+}
+
+/* SKU */
+.pdp-sku {
+  font-size: 12px;
+  color: #9CA3AF;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 22px;
+}
+
+/* Color Selector */
+.pdp-color-section {
+  margin-bottom: 22px;
+}
+
+.pdp-section-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #111827;
+  margin-bottom: 10px;
+}
+
+.pdp-color-name {
+  color: #4B5563;
+  font-weight: 400;
+}
+
+.pdp-color-swatches {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pdp-swatch-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  outline: none;
+  padding: 0;
+}
+
+.pdp-swatch-circle:hover {
+  transform: scale(1.15);
+}
+
+.pdp-swatch-circle.active {
+  box-shadow: 0 0 0 2.5px #FFFFFF, 0 0 0 4.5px #111111;
+}
+
+/* Quantity Selector */
+.pdp-quantity-section {
+  margin-bottom: 24px;
+}
+
+.pdp-quantity-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  background-color: #F3F4F6;
+  border-radius: 99px;
+  overflow: hidden;
+  height: 42px;
+  padding: 0 4px;
+}
+
+.pdp-qty-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 400;
+  color: #111827;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: background-color 0.15s ease;
+  line-height: 1;
+}
+
+.pdp-qty-btn:hover {
+  background-color: #E5E7EB;
+}
+
+.pdp-qty-number {
+  min-width: 36px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* CTA Buttons */
+.pdp-cta-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+/* OMRI Beige Primary Button */
+.pdp-btn-primary {
+  width: 100%;
+  height: 52px;
+  border-radius: 99px;
+  background-color: var(--omri-cream);
+  color: var(--omri-black);
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 0.2px;
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  box-shadow: 0 4px 14px rgba(232, 220, 181, 0.35);
+}
+
+.pdp-btn-primary:hover:not(:disabled) {
+  background-color: var(--omri-cream-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(232, 220, 181, 0.5);
+}
+
+.pdp-btn-primary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.pdp-btn-primary:disabled {
+  background-color: #E5E5E5;
+  color: #999999;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.pdp-btn-secondary {
+  width: 100%;
+  height: 48px;
+  border-radius: 99px;
+  background-color: transparent;
+  color: #374151;
+  font-size: 14.5px;
+  font-weight: 500;
+  font-family: inherit;
+  border: 1.5px solid rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.pdp-btn-secondary:hover {
+  border-color: #111111;
+  background-color: rgba(0, 0, 0, 0.02);
+}
+
+.pdp-btn-secondary.saved {
+  border-color: #111111;
+}
+
+.heart-filled {
+  fill: #111111;
+}
+
+/* Editorial Description Copy */
+.pdp-description-copy {
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: #374151;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.pdp-description-copy p strong {
+  color: #111827;
+  font-weight: 600;
+}
+
+.pdp-divider {
+  height: 1px;
+  background-color: rgba(0, 0, 0, 0.07);
+  margin: 20px 0;
+}
+
+.pdp-full-divider {
+  height: 1px;
+  background-color: rgba(0, 0, 0, 0.07);
+  margin: 36px 0;
+  width: 100%;
+}
+
+/* ── TRUST & POLICIES HORIZONTAL STRIP (Left to Right) ── */
+.pdp-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  padding: 4px 0;
+  width: 100%;
+}
+
+.pdp-trust-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.pdp-trust-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: #F4F4F6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1F2937;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.pdp-trust-card:hover .pdp-trust-icon-box {
+  background-color: #EAEAEF;
+  transform: translateY(-1px);
+}
+
+.pdp-trust-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pdp-trust-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #111827;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.pdp-trust-desc {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6B7280;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* ── ACCORDIONS ROW (Left to Right Side-by-Side: Features on Left, Specs on Right) ── */
+.pdp-accordions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+  width: 100%;
+}
+
+.pdp-accordion-card {
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: 20px;
+  background-color: #FAFAFB;
+  padding: 20px 24px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pdp-accordion-card:hover {
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+}
+
+.pdp-accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 0;
+  text-align: left;
+  transition: opacity 0.2s ease;
+}
+
+.pdp-accordion-trigger:hover {
+  opacity: 0.85;
+}
+
+.pdp-accordion-title-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.pdp-accordion-icon {
+  color: #4B5563;
+  flex-shrink: 0;
+}
+
+.pdp-accordion-chevron {
+  color: #6B7280;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.pdp-accordion-chevron.open {
+  transform: rotate(180deg);
+  color: #111827;
+}
+
+.pdp-accordion-content {
+  padding-top: 16px;
+  margin-top: 14px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  animation: pdpSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pdpSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Feature Bullets List */
+.pdp-feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.pdp-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #374151;
+}
+
+.pdp-feature-bullet {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #111827;
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+
+/* Specifications Key-Value Table */
+.pdp-specs-table {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  background-color: #FFFFFF;
+}
+
+.pdp-spec-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.pdp-spec-row:last-child {
+  border-bottom: none;
+}
+
+.pdp-spec-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #6B7280;
+}
+
+.pdp-spec-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+  text-align: right;
+  max-width: 62%;
+  line-height: 1.35;
+}
+
+/* ==========================================================================
+   RESPONSIVE PRODUCT DETAIL STYLES
+   ========================================================================== */
+@media (max-width: 1200px) {
+  .pdp-giant-card {
+    padding: 48px 40px;
+  }
+
+  .pdp-card-grid {
+    gap: 48px;
+  }
+
+  .pdp-title {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 900px) {
+  .pdp-page-wrapper {
+    padding: 16px 12px 60px;
+  }
+
+  .pdp-giant-card {
+    padding: 28px 20px 36px;
+    border-radius: 28px;
+  }
+
+  .pdp-card-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .pdp-gallery-col {
+    position: static;
+    flex-direction: column-reverse;
+    gap: 16px;
+  }
+
+  .pdp-thumbnails-col {
+    flex-direction: row;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 6px;
+    gap: 10px;
+  }
+
+  .pdp-trust-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .pdp-accordions-row {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .pdp-title {
+    font-size: 26px;
+  }
+}
+
+/* ==========================================================================
+   BRAND CATALOG PAGE STYLES (CASIO, CUBITT, OMRI)
+   ========================================================================== */
+.catalog-page-wrapper {
+  background-color: var(--bg-light);
+  min-height: 100vh;
+  padding-bottom: 96px;
+}
+
+.catalog-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 48px;
+}
+
+
+
+/* ==========================================================================
+   BRAND LOGO HEADER (CASIO OFFICIAL LOGO - CENTERED & LARGE)
+   ========================================================================== */
+.catalog-logo-header {
+  padding: 32px 0 16px;
+  background-color: transparent;
+  border-bottom: none;
+}
+
+.catalog-brand-logo-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.catalog-brand-logo-img {
+  height: 300px;
+  max-width: 800px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  display: block;
+  margin: -42px auto;
+}
+
+@media (max-width: 768px) {
+  .catalog-logo-header {
+    padding: 20px 0 10px;
+  }
+
+  .catalog-brand-logo-img {
+    height: 200px;
+    max-width: 500px;
+    margin: -28px auto;
+  }
+}
+
+
+/* ==========================================================================
+   CATALOG LAYOUT GRID (SIDEBAR + MAIN CONTENT)
+   ========================================================================== */
+.catalog-content-section {
+  padding-top: 36px;
+}
+
+.catalog-layout-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 48px;
+  align-items: start;
+}
+
+/* LEFT SIDEBAR: FILTERS — Flat, no card */
+.catalog-sidebar {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  position: sticky;
+  top: calc(var(--nav-height) + 24px);
+}
+
+/* Sidebar top header: "Filtros" */
+.sidebar-top-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 20px;
+}
+
+.sidebar-main-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: -0.3px;
+}
+
+.sidebar-reset-btn {
+  font-size: 13px;
+  font-weight: 400;
+  color: #767676;
+  text-decoration: underline;
+  transition: color var(--transition-fast);
+}
+
+.sidebar-reset-btn:hover {
+  color: #111111;
+}
+
+/* Thin horizontal divider */
+.filter-divider {
+  height: 1px;
+  background-color: rgba(0, 0, 0, 0.1);
+  width: 100%;
+}
+
+/* Each accordion section */
+.filter-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 18px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #111111;
+}
+
+.filter-section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111111;
+  letter-spacing: -0.1px;
+}
+
+.filter-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 16px;
+}
+
+/* Checkbox rows */
+.filter-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.filter-checkbox-muted .filter-checkbox-text {
+  color: #AAAAAA;
+}
+
+.filter-checkbox-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Custom square checkbox */
+.filter-custom-checkbox {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #BBBBBB;
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  position: relative;
+}
+
+.filter-checkbox-input:checked + .filter-custom-checkbox {
+  border-color: #111111;
+  background-color: #111111;
+}
+
+.filter-checkbox-input:checked + .filter-custom-checkbox::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 8px;
+  border: 1.5px solid #FFFFFF;
+  border-top: none;
+  border-left: none;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+
+/* Custom radio (circle) for price */
+.filter-custom-radio {
+  border-radius: 50%;
+}
+
+.filter-checkbox-input:checked + .filter-custom-radio {
+  border-color: #111111;
+  background-color: #111111;
+}
+
+.filter-checkbox-input:checked + .filter-custom-radio::after {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  background-color: #FFFFFF;
+  border-radius: 50%;
+  border: none;
+}
+
+.filter-checkbox-text {
+  font-size: 14px;
+  font-weight: 400;
+  color: #111111;
+  line-height: 1.4;
+}
+
+/* Legacy classes kept for compatibility */
+.sidebar-header { display: none; }
+.sidebar-header-left { display: none; }
+.sidebar-title { display: none; }
+.filter-icon { display: none; }
+.sidebar-divider { height: 1px; background-color: rgba(0,0,0,0.08); margin: 0; }
+.toggle-filter-box { display: none; }
+.toggle-label { display: none; }
+.omri-switch-toggle { display: none; }
+.switch-handle { display: none; }
+.accordion-header { display: none; }
+.price-options-list { display: none; }
+.price-radio-label { display: none; }
+.price-radio-input { display: none; }
+.custom-radio-circle { display: none; }
+.radio-dot { display: none; }
+.price-label-text { display: none; }
+.sidebar-group-title { display: none; }
+.sidebar-category-list { display: none; }
+.sidebar-cat-btn { display: none; }
+.cat-count { display: none; }
+
+/* ==========================================================================
+   RIGHT COLUMN: TOP CONTROLS & PRODUCT GRID
+   ========================================================================== */
+.catalog-top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(28, 28, 28, 0.08);
+}
+
+.catalog-count-badge {
+  font-size: 14px;
+  font-weight: 600;
+  color: #666668;
+}
+
+.catalog-sort-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sort-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #444446;
+}
+
+.sort-select-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sort-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(28, 28, 28, 0.12);
+  border-radius: 10px;
+  padding: 8px 36px 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--omri-black);
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  transition: border-color var(--transition-fast);
+}
+
+.sort-select:focus {
+  outline: none;
+  border-color: var(--omri-black);
+}
+
+.sort-chevron-icon {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+  color: #666;
+}
+
+/* Product Cards Grid (3-Column Layout as in Reference Image 1) */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+/* ==========================================================================
+   NIKE-INSPIRED MINIMALIST PRODUCT CARD (FLAT, THUMBNAILS, BURNT ORANGE TAG)
+   ========================================================================== */
+.nike-product-card {
+  display: flex;
+  flex-direction: column;
+  background-color: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nike-product-card.out-of-stock {
+  opacity: 0.65;
+}
+
+.nike-product-card:hover {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.09);
+  transform: translateY(-3px);
+}
+
+/* Image Box: Seamless white image area — no separate shadow/border since card handles it */
+.nike-card-image-box {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background-color: #FFFFFF;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  position: relative;
+  transition: none;
+}
+
+.nike-product-card:hover .nike-card-image-box {
+  /* Hover handled at card level */
+}
+
+.nike-product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nike-product-card:hover .nike-product-img {
+  transform: scale(1.04);
+}
+
+/* Solid Circular Color Swatches Row — bottom of the card details */
+.product-color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  min-height: 28px;
+  padding: 0;
+}
+
+.color-swatch-circle {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  outline: none;
+  padding: 0;
+}
+
+.color-swatch-circle:hover {
+  transform: scale(1.18);
+}
+
+/* Concentric active ring matching Reference Image 1 */
+.color-swatch-circle.active {
+  box-shadow: 0 0 0 2.5px var(--bg-light), 0 0 0 4.5px #1C1C1C;
+}
+
+/* Details Section — padded inside the white card */
+.nike-card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 0;
+  padding: 12px 14px 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Badge / status — same gray tone as subtitle, no bold */
+.nike-card-status {
+  font-size: 14px;
+  font-weight: 400;
+  color: #767676;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.nike-card-status.status-out {
+  color: #D32F2F;
+}
+
+/* Price — First, slightly larger but NOT bold */
+.nike-card-price {
+  font-size: 16px;
+  font-weight: 500;
+  color: #111111;
+  letter-spacing: 0px;
+  line-height: 1.3;
+  margin-bottom: 4px;
+}
+
+/* Product Title — regular weight, dark */
+.nike-card-title {
+  font-size: 14px;
+  font-weight: 400;
+  color: #111111;
+  line-height: 1.45;
+  letter-spacing: 0px;
+}
+
+/* Subtitle / Category — same size, gray */
+.nike-card-subtitle {
+  font-size: 14px;
+  font-weight: 400;
+  color: #767676;
+  line-height: 1.4;
+  margin-top: 0;
+}
+
+/* Empty State */
+.catalog-empty-state {
+  background-color: #FFFFFF;
+  border-radius: 20px;
+  border: 1px dashed rgba(28, 28, 28, 0.15);
+  padding: 64px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.empty-icon-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #F7F7F7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888;
+}
+
+.empty-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--omri-black);
+}
+
+.empty-desc {
+  font-size: 14px;
+  color: #666;
+  max-width: 400px;
+}
+
+.empty-reset-btn {
+  background-color: var(--omri-black);
+  color: #FFFFFF;
+  padding: 10px 24px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color var(--transition-fast);
+}
+
+.empty-reset-btn:hover {
+  background-color: #333;
+}
+
+/* ==========================================================================
+   RESPONSIVE CATALOG STYLES
+   ========================================================================== */
+@media (max-width: 1180px) {
+  .catalog-layout-grid {
+    grid-template-columns: 240px 1fr;
+    gap: 32px;
+  }
+  
+  .catalog-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 860px) {
+  .catalog-container {
+    padding: 0 24px;
+  }
+  
+  .catalog-layout-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .catalog-sidebar {
+    position: static;
+  }
+  
+  .catalog-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .catalog-brand-title {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .catalog-top-controls {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+

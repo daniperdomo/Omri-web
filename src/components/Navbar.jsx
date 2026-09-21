@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Search, ShoppingBag, User, ChevronUp, ChevronDown, ChevronRight, Watch, Grid, Layers, Shield } from 'lucide-react';
 
-export default function Navbar({ cartCount = 2 }) {
+export default function Navbar({ 
+  cartCount = 2, 
+  currentView = 'home', 
+  activeBrand = null, 
+  onSelectBrand, 
+  onNavigateHome 
+}) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
   const [activeSubCategory, setActiveSubCategory] = useState('G-SHOCK');
@@ -366,7 +372,16 @@ export default function Navbar({ cartCount = 2 }) {
         
         {/* Left Side: Isotipo + Primary Categories */}
         <div className="navbar-left-group">
-          <a href="/" className="navbar-logo-link" aria-label="Omri Inicio">
+          <a 
+            href="#home" 
+            className="navbar-logo-link" 
+            aria-label="Omri Inicio"
+            onClick={(e) => {
+              e.preventDefault();
+              setActiveMenu(null);
+              onNavigateHome && onNavigateHome();
+            }}
+          >
             <img 
               src="/isotipo-negro-omri.png" 
               alt="Omri" 
@@ -376,17 +391,28 @@ export default function Navbar({ cartCount = 2 }) {
 
           <nav className="nav-full-height" aria-label="Categorías principales">
             <ul className="nav-menu">
-              {primaryCategories.map((cat, idx) => (
-                <li 
-                  key={idx} 
-                  className={`nav-item ${activeMenu === cat.name ? 'active' : ''}`}
-                  onMouseEnter={() => handleMenuHover(cat.name)}
-                >
-                  <a href={cat.href} className="nav-link">
-                    {cat.name}
-                  </a>
-                </li>
-              ))}
+              {primaryCategories.map((cat, idx) => {
+                const isBrandActive = currentView === 'catalog' && activeBrand?.toLowerCase() === cat.name.toLowerCase();
+                return (
+                  <li 
+                    key={idx} 
+                    className={`nav-item ${activeMenu === cat.name || isBrandActive ? 'active' : ''}`}
+                    onMouseEnter={() => handleMenuHover(cat.name)}
+                  >
+                    <a 
+                      href={cat.href} 
+                      className={`nav-link ${isBrandActive ? 'brand-selected' : ''}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setActiveMenu(null);
+                        onSelectBrand && onSelectBrand(cat.name.toLowerCase(), 'Todos');
+                      }}
+                    >
+                      {cat.name}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
         </div>
@@ -461,7 +487,11 @@ export default function Navbar({ cartCount = 2 }) {
                                 <li key={sIdx}>
                                   <button
                                     className={`tree-sub-item ${isSubActive ? 'active' : ''}`}
-                                    onClick={() => setActiveSubCategory(subName)}
+                                    onClick={() => {
+                                      setActiveSubCategory(subName);
+                                      setActiveMenu(null);
+                                      onSelectBrand && onSelectBrand(activeMenu.toLowerCase(), subName);
+                                    }}
                                     onMouseEnter={() => setActiveSubCategory(subName)}
                                   >
                                     {subName}
@@ -524,7 +554,15 @@ export default function Navbar({ cartCount = 2 }) {
                           <ul className="column-link-list">
                             {group.items.map((item, itemIdx) => (
                               <li key={itemIdx}>
-                                <a href={`#${item.name.toLowerCase().replace(/\s+/g, '-')}`} className="column-link">
+                                <a 
+                                  href={`#${item.name.toLowerCase().replace(/\s+/g, '-')}`} 
+                                  className="column-link"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    setActiveMenu(null);
+                                    onSelectBrand && onSelectBrand('cubitt', group.title);
+                                  }}
+                                >
                                   <span>{item.name}</span>
                                   {item.badge && <span className="inline-tag">{item.badge}</span>}
                                 </a>

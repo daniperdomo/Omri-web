@@ -3,16 +3,6 @@ import React from 'react';
 export default function ShowcaseSection() {
   return (
     <section className="showcase-section">
-      {/* Background SVG decorative concentric outline lines in OMRI cream tone */}
-      <div className="showcase-bg-rings" aria-hidden="true">
-        <svg viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="600" cy="220" r="180" stroke="rgba(232, 220, 181, 0.5)" strokeWidth="1.5" fill="none" />
-          <circle cx="600" cy="220" r="320" stroke="rgba(232, 220, 181, 0.4)" strokeWidth="1.5" fill="none" />
-          <circle cx="600" cy="220" r="480" stroke="rgba(232, 220, 181, 0.3)" strokeWidth="1.5" fill="none" />
-          <circle cx="600" cy="220" r="640" stroke="rgba(232, 220, 181, 0.2)" strokeWidth="1.5" fill="none" />
-          <circle cx="600" cy="220" r="800" stroke="rgba(232, 220, 181, 0.12)" strokeWidth="1.5" fill="none" />
-        </svg>
-      </div>
 
       <div className="showcase-container">
         <div className="showcase-grid">
