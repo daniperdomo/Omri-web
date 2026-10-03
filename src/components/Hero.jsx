@@ -4,8 +4,9 @@ import { ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 const SLIDES = [
   {
     id: 1,
-    alt: 'Omri Hero Slide 1',
-    bgImage: '/slide1-hero.png'
+    alt: 'Modo Hero, siempre cerca',
+    bgImage: '/slide1-hero.png',
+    fit: 'contain'
   },
   {
     id: 2,
@@ -65,8 +66,10 @@ export default function Hero() {
           const slideStyle = slide.bgImage 
             ? { 
                 backgroundImage: `url(${slide.bgImage})`, 
-                backgroundSize: 'cover', 
-                backgroundPosition: 'center' 
+                backgroundSize: 'contain', 
+                backgroundPosition: 'center',
+                backgroundRepeat: 'no-repeat',
+                backgroundColor: '#f5f5f5'
               }
             : { background: slide.bgGradient };
 
@@ -74,8 +77,14 @@ export default function Hero() {
             <div
               key={slide.id}
               className={`hero-slide ${isActive ? 'active' : ''} ${slide.bgImage ? 'full-bg-slide' : ''}`}
-              style={slideStyle}
             >
+              {slide.bgImage && (
+                <img
+                  src={slide.bgImage}
+                  alt={slide.alt}
+                  className={`hero-bg-img${slide.fit === 'contain' ? ' hero-bg-img--contain' : ''}`}
+                />
+              )}
               {/* Product Image (Only rendered if no full bgImage is used) */}
               {slide.image && !slide.bgImage && (
                 <div className="hero-container">

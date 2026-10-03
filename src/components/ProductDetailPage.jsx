@@ -10,8 +10,6 @@ import {
   SlidersHorizontal,
   ZoomIn
 } from 'lucide-react';
-import { getProductSpecsAndFeatures } from '../data/productSpecs';
-
 // Formats price: "$207.00 USD" or formatted string
 function formatPrice(product) {
   if (product.priceFormatted) return product.priceFormatted;
@@ -29,39 +27,42 @@ export default function ProductDetailPage({ product, onBack }) {
   const [isFeaturesOpen, setIsFeaturesOpen] = useState(false);
   const [isSpecsOpen, setIsSpecsOpen] = useState(false);
 
-  // Use /CT-TERRA58.webp as the reference image
-  const referenceImage = '/CT-TERRA58.webp';
-  const [mainImage, setMainImage] = useState(referenceImage);
-  const [selectedThumbId, setSelectedThumbId] = useState('angle-1');
-
-  // Multiple angle options all using /CT-TERRA58.webp for testing
-  const thumbnails = [
-    { id: 'angle-1', image: referenceImage, label: 'Vista frontal' },
-    { id: 'angle-2', image: referenceImage, label: 'Ángulo 45°' },
-    { id: 'angle-3', image: referenceImage, label: 'Lateral perfil' },
-    { id: 'angle-4', image: referenceImage, label: 'Bisel y corona' },
-    { id: 'angle-5', image: referenceImage, label: 'Detalle de correa' },
-    { id: 'angle-6', image: referenceImage, label: 'Perspectiva trasera' }
-  ];
+  // The gallery shows the images of the selected color (or the only variant)
+  const currentVariant = selectedColor || product.variants?.[0] || null;
+  const thumbnails = (currentVariant?.images || []).map((img, idx) => ({
+    id: img.id,
+    image: img.url,
+    label: img.label || `Imagen ${idx + 1}`,
+    isPrimary: img.isPrimary,
+  }));
+  const [selectedThumbId, setSelectedThumbId] = useState(null);
+  const activeThumb =
+    thumbnails.find((t) => t.id === selectedThumbId) ||
+    thumbnails.find((t) => t.isPrimary) ||
+    thumbnails[0];
+  const mainImage = activeThumb?.image || product.image;
 
   useEffect(() => {
-    setMainImage(referenceImage);
-    setSelectedThumbId('angle-1');
+    setSelectedThumbId(null);
     setSelectedColor(product.colors && product.colors.length > 0 ? product.colors[0] : null);
     setQuantity(1);
   }, [product]);
 
   const handleColorSelect = (color) => {
     setSelectedColor(color);
+    setSelectedThumbId(null);
   };
 
   const handleThumbnailClick = (thumb) => {
     setSelectedThumbId(thumb.id);
-    setMainImage(thumb.image);
   };
 
-  // Retrieve rich features and specs
-  const { features, specs } = getProductSpecsAndFeatures(product);
+  const features = product.features || [];
+  const specs = product.specifications || [];
+  const descriptionParagraphs = (product.description || '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   const rawPriceNumber = typeof product.price === 'number' ? product.price : parseFloat(product.price || '207');
   const totalPriceFormatted = `$${(rawPriceNumber * quantity).toFixed(2)}`;
@@ -92,7 +93,7 @@ export default function ProductDetailPage({ product, onBack }) {
               {thumbnails.length > 1 && (
                 <div className="pdp-thumbnails-col" aria-label="Galería de imágenes">
                   {thumbnails.map((thumb) => {
-                    const isActive = selectedThumbId === thumb.id;
+                    const isActive = activeThumb?.id === thumb.id;
                     return (
                       <button
                         key={thumb.id}
@@ -111,11 +112,13 @@ export default function ProductDetailPage({ product, onBack }) {
 
               {/* Main image surface */}
               <div className="pdp-main-image-surface">
-                <img
-                  src={mainImage}
-                  alt={`${product.title}${selectedColor ? ` - ${selectedColor.name}` : ''}`}
-                  className="pdp-main-img"
-                />
+                {mainImage && (
+                  <img
+                    src={mainImage}
+                    alt={`${product.title}${selectedColor ? ` - ${selectedColor.name}` : ''}`}
+                    className="pdp-main-img"
+                  />
+                )}
 
                 {/* Subtle zoom indicator badge */}
                 <button type="button" className="pdp-zoom-btn" aria-label="Ampliar imagen">
@@ -134,11 +137,13 @@ export default function ProductDetailPage({ product, onBack }) {
               {/* Price Block */}
               <div className="pdp-price-block">
                 <p className="pdp-price">{formatPrice(product)}</p>
-                <p className="pdp-secondary-currency">Bs. {(rawPriceNumber * 849.56).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                {product.priceVes != null && (
+                  <p className="pdp-secondary-currency">Bs. {product.priceVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                )}
               </div>
 
               {/* SKU */}
-              <p className="pdp-sku">SKU: {product.title?.includes('TERRA') ? 'CT-TERRA58' : `OMRI-${product.id || '01'}`}</p>
+              {currentVariant?.sku && <p className="pdp-sku">SKU: {currentVariant.sku}</p>}
 
               {/* Color Selector (if available) */}
               {product.colors && product.colors.length > 0 && (
@@ -208,21 +213,14 @@ export default function ProductDetailPage({ product, onBack }) {
                 </button>
               </div>
 
-              {/* Editorial Description Text (matching reference) */}
-              <div className="pdp-description-copy">
-                <p>
-                  Descubre el <strong>{product.title}</strong>, una versión exclusiva del smartwatch más resistente y avanzado de la línea. <strong>(Incluye correa intercambiable)</strong>
-                </p>
-                <p>
-                  Con la misma potencia y tecnología de vanguardia — certificación de grado militar, GPS de doble banda, resistencia al agua 5ATM y pantalla AMOLED ultra-brillante de 1.48" — esta edición especial incluye una correa adicional intercambiable, para que combines tu estilo con cualquier ocasión.
-                </p>
-                <p>
-                  Mantente conectado con llamadas por Bluetooth, análisis avanzado del sueño con Sleep Score, y el soporte inteligente de asistencia continua, diseñado para optimizar tu rendimiento, recuperación y bienestar.
-                </p>
-                <p>
-                  Ya sea en la ciudad, el gimnasio o en plena naturaleza, el {product.title} es tu aliado definitivo en rendimiento, estilo y durabilidad.
-                </p>
-              </div>
+              {/* Editorial Description Text (paragraphs separated by a blank line) */}
+              {descriptionParagraphs.length > 0 && (
+                <div className="pdp-description-copy">
+                  {descriptionParagraphs.map((paragraph, idx) => (
+                    <p key={idx}>{paragraph}</p>
+                  ))}
+                </div>
+              )}
 
             </div>
           </div>
@@ -263,11 +261,14 @@ export default function ProductDetailPage({ product, onBack }) {
             </div>
           </div>
 
+          {(features.length > 0 || specs.length > 0) && (
+          <>
           <div className="pdp-full-divider" />
 
           {/* ── ACCORDIONS ROW: Left to Right (Features on Left, Specs on Right) ── */}
           <div className="pdp-accordions-row">
             {/* Left Column: Características destacadas */}
+            {features.length > 0 && (
             <div className="pdp-accordion-card">
               <button
                 type="button"
@@ -299,8 +300,10 @@ export default function ProductDetailPage({ product, onBack }) {
                 </div>
               )}
             </div>
+            )}
 
             {/* Right Column: Especificaciones técnicas */}
+            {specs.length > 0 && (
             <div className="pdp-accordion-card">
               <button
                 type="button"
@@ -332,7 +335,10 @@ export default function ProductDetailPage({ product, onBack }) {
                 </div>
               )}
             </div>
+            )}
           </div>
+          </>
+          )}
         </section>
 
       </div>

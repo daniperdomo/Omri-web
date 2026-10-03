@@ -47,18 +47,15 @@ export default function Footer() {
 
         {/* Legal & Copyright Line */}
         <div className="footer-legal-bar">
-          <div className="legal-left">
-            <span>©2026 Omri. Reservados todos los derechos</span>
-            <span className="legal-divider">|</span>
+          <p className="legal-copy">©2026 Omri. Reservados todos los derechos</p>
+          <span className="legal-divider" aria-hidden="true">|</span>
+          <nav className="legal-links" aria-label="Legal">
             <a href="#terminos">Términos de uso</a>
-            <span className="legal-divider">|</span>
+            <span className="legal-divider" aria-hidden="true">|</span>
             <a href="#privacidad">Política de privacidad</a>
-            <span className="legal-divider">|</span>
+            <span className="legal-divider" aria-hidden="true">|</span>
             <a href="#mapa">Mapa del sitio</a>
-          </div>
-          <div className="legal-right">
-            <span>ID de soporte: omri-ae0c986aacd43449</span>
-          </div>
+          </nav>
         </div>
 
         {/* Massive Omri Black Logo at the bottom */}

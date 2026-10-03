@@ -1,16 +1,17 @@
 import React from 'react';
+import SnapCarousel from './SnapCarousel';
 
 export default function ShowcaseSection() {
   return (
     <section className="showcase-section">
 
       <div className="showcase-container">
-        <div className="showcase-grid">
+        <SnapCarousel trackClassName="showcase-grid" label="Marcas destacadas">
           {/* Card 1: OMRI Brand - Cargador OMRI */}
           <div className="showcase-card showcase-card-large">
             <div className="showcase-img-box">
               <img
-                src="/omri_charger.png"
+                src="/cable-omri.png"
                 alt="Cargador OMRI 3-en-1"
                 className="showcase-img"
               />
@@ -31,8 +32,8 @@ export default function ShowcaseSection() {
           <div className="showcase-card showcase-card-middle">
             <div className="showcase-img-box showcase-img-box-square">
               <img
-                src="/gshock.png"
-                alt="Reloj Casio G-SHOCK"
+                src="/GA-B2100BEG-1A_square.jpg.avif"
+                alt="Reloj Casio G-SHOCK GA-B2100"
                 className="showcase-img"
               />
             </div>
@@ -70,7 +71,7 @@ export default function ShowcaseSection() {
               </a>
             </div>
           </div>
-        </div>
+        </SnapCarousel>
       </div>
     </section>
   );

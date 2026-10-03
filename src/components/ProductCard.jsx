@@ -16,8 +16,7 @@ export default function ProductCard({ product, onSelect }) {
     product.colors && product.colors.length > 0 ? product.colors[0] : null
   );
 
-  // Dynamic image based on selected color variant — TEST: force CT-TERRA58
-  const currentImage = '/CT-TERRA58.webp';
+  const currentImage = selectedColor?.image || product.image;
 
   return (
     <article
@@ -27,12 +26,14 @@ export default function ProductCard({ product, onSelect }) {
     >
       {/* Product Main Image Box */}
       <div className="nike-card-image-box">
-        <img
-          src={currentImage}
-          alt={`${product.title} ${selectedColor ? `- ${selectedColor.name}` : ''}`}
-          className="nike-product-img"
-          loading="lazy"
-        />
+        {currentImage && (
+          <img
+            src={currentImage}
+            alt={`${product.title} ${selectedColor ? `- ${selectedColor.name}` : ''}`}
+            className="nike-product-img"
+            loading="lazy"
+          />
+        )}
       </div>
 
       {/* Product Information Details */}

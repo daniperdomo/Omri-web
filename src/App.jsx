@@ -3,6 +3,7 @@ import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ShowcaseSection from './components/ShowcaseSection';
 import LatestDropsSection from './components/LatestDropsSection';
+import CategoriesSection from './components/CategoriesSection';
 import CatalogPage from './components/CatalogPage';
 import ProductDetailPage from './components/ProductDetailPage';
 import Footer from './components/Footer';
@@ -21,8 +22,10 @@ export default function App() {
         setSelectedBrand(hash);
         setSelectedSubcategory('Todos');
         setCurrentView('catalog');
+        window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (hash === 'home' || hash === '') {
         setCurrentView('home');
+        window.scrollTo({ top: 0, behavior: 'instant' });
       }
     };
 
@@ -37,26 +40,26 @@ export default function App() {
     setCurrentView('catalog');
     setSelectedProduct(null);
     window.location.hash = brandSlug.toLowerCase();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleNavigateHome = () => {
     setCurrentView('home');
     setSelectedProduct(null);
     window.location.hash = 'home';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleSelectProduct = (product) => {
     setSelectedProduct(product);
     setCurrentView('product-detail');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleBackToCatalog = () => {
     setCurrentView('catalog');
     setSelectedProduct(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   return (
@@ -86,7 +89,7 @@ export default function App() {
           onSelectProduct={handleSelectProduct}
         />
       ) : (
-        /* Home View: Hero + Unified Sections 2 & 3 */
+        /* Home View: Hero + showcase, drops, and categories */
         <>
           {/* Primary Hero Section */}
           <Hero />
@@ -119,6 +122,9 @@ export default function App() {
             {/* Section 3: Latest Drops Section (4-Column Grid) */}
             <LatestDropsSection />
           </div>
+
+          {/* Section 4: Discover by product category */}
+          <CategoriesSection onSelectBrand={handleSelectBrand} />
         </>
       )}
 

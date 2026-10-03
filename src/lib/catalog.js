@@ -1,0 +1,195 @@
+import { useEffect, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
+
+const url = import.meta.env.VITE_SUPABASE_URL;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+// Sin sesión: la web consulta siempre como visitante. Si en este navegador hay
+// una sesión del panel abierta, con ella se verían también productos inactivos.
+const client =
+  url && anonKey
+    ? createClient(url, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      })
+    : null;
+
+const PRODUCT_SELECT = `
+  id, category_id, slug, title, subtitle, description, price_usd, gender, availability,
+  badge_label, badge_type, features, specifications, is_featured, sort_order, published_at,
+  product_variants ( id, sku, name, hex, sort_order,
+    product_images ( id, url, alt, label, sort_order, is_primary ) )
+`;
+
+const bySortOrder = (a, b) => a.sort_order - b.sort_order;
+
+function mapVariant(variant, title) {
+  const images = [...variant.product_images].sort(bySortOrder).map((img) => ({
+    id: img.id,
+    url: img.url,
+    alt: img.alt || title,
+    label: img.label,
+    isPrimary: img.is_primary,
+  }));
+  const cover = images.find((img) => img.isPrimary) || images[0];
+  return {
+    id: variant.id,
+    sku: variant.sku,
+    name: variant.name,
+    hex: variant.hex,
+    images,
+    image: cover?.url ?? null,
+  };
+}
+
+function mapProduct(product, category, rate) {
+  const price = Number(product.price_usd);
+  const variants = [...product.product_variants]
+    .sort(bySortOrder)
+    .map((v) => mapVariant(v, product.title));
+  const colors = variants.filter((v) => v.name);
+  return {
+    id: product.id,
+    slug: product.slug,
+    brand: category.brand.slug,
+    category: category.name,
+    title: product.title,
+    subTitle: product.subtitle,
+    description: product.description,
+    price,
+    priceFormatted: `$${price.toFixed(2)} USD`,
+    priceVes: rate ? price * rate : null,
+    badge: product.badge_label,
+    badgeType: product.badge_type,
+    availability: product.availability,
+    inStock: product.availability === 'disponible',
+    gender: product.gender,
+    isFeatured: product.is_featured,
+    publishedAt: product.published_at,
+    image: variants[0]?.image ?? null,
+    variants,
+    colors: colors.length > 0 ? colors : null,
+    features: product.features || [],
+    specifications: product.specifications || [],
+  };
+}
+
+async function fetchCatalog() {
+  if (!client) throw new Error('La conexión con la base de datos no está configurada.');
+
+  const [brandsRes, categoriesRes, productsRes, rateRes] = await Promise.all([
+    client.from('brands').select('id, slug, name, logo_url, tagline, description').order('sort_order'),
+    client.from('categories').select('id, brand_id, name').order('sort_order'),
+    client
+      .from('products')
+      .select(PRODUCT_SELECT)
+      .order('is_featured', { ascending: false })
+      .order('sort_order')
+      .order('title'),
+    client
+      .from('exchange_rates')
+      .select('rate_ves')
+      .lte('effective_at', new Date().toISOString())
+      .order('effective_at', { ascending: false })
+      .limit(1),
+  ]);
+
+  const failed = [brandsRes, categoriesRes, productsRes, rateRes].find((res) => res.error);
+  if (failed) throw failed.error;
+
+  const rate = rateRes.data[0] ? Number(rateRes.data[0].rate_ves) : null;
+
+  const brands = {};
+  const brandById = {};
+  for (const b of brandsRes.data) {
+    const entry = {
+      name: b.name,
+      slug: b.slug,
+      logo: b.logo_url,
+      tagline: b.tagline,
+      description: b.description,
+      subcategories: ['Todos'],
+      products: [],
+    };
+    brands[b.slug] = entry;
+    brandById[b.id] = entry;
+  }
+
+  const categoryById = {};
+  for (const c of categoriesRes.data) {
+    const brand = brandById[c.brand_id];
+    if (!brand) continue;
+    categoryById[c.id] = { name: c.name, brand };
+    brand.subcategories.push(c.name);
+  }
+
+  for (const p of productsRes.data) {
+    const category = categoryById[p.category_id];
+    if (category) category.brand.products.push(mapProduct(p, category, rate));
+  }
+
+  return { brands, rate };
+}
+
+let catalogPromise = null;
+
+// Una sola consulta por carga de página, compartida entre componentes.
+export function loadCatalog() {
+  if (!catalogPromise) {
+    catalogPromise = fetchCatalog().catch((error) => {
+      catalogPromise = null;
+      throw error;
+    });
+  }
+  return catalogPromise;
+}
+
+export function useCatalog() {
+  const [state, setState] = useState({ status: 'loading', data: null, error: null });
+
+  useEffect(() => {
+    let active = true;
+    loadCatalog().then(
+      (data) => active && setState({ status: 'ready', data, error: null }),
+      (error) => active && setState({ status: 'error', data: null, error }),
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return state;
+}
+
+let settingsPromise = null;
+
+function loadSiteSettings() {
+  if (!settingsPromise) {
+    settingsPromise = (async () => {
+      if (!client) throw new Error('La conexión con la base de datos no está configurada.');
+      const { data, error } = await client.from('site_settings').select('key, value');
+      if (error) throw error;
+      return Object.fromEntries(data.map((row) => [row.key, row.value]));
+    })().catch((error) => {
+      settingsPromise = null;
+      throw error;
+    });
+  }
+  return settingsPromise;
+}
+
+export function useSiteSettings() {
+  const [state, setState] = useState({ status: 'loading', data: null, error: null });
+
+  useEffect(() => {
+    let active = true;
+    loadSiteSettings().then(
+      (data) => active && setState({ status: 'ready', data, error: null }),
+      (error) => active && setState({ status: 'error', data: null, error }),
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return state;
+}
