@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import VariantsEditor from './VariantsEditor';
+import AvailabilityStatus from './AvailabilityStatus';
+import { loadProductStock } from './erp/inventoryApi';
 import {
-  AVAILABILITY_OPTIONS,
   BADGE_TYPE_OPTIONS,
   GENDER_OPTIONS,
   describeError,
   fromLocalInput,
+  isOutOfSync,
   linesToList,
   removeStoredImages,
   slugify,
@@ -26,7 +28,7 @@ const emptyForm = () => ({
   description: '',
   price_usd: '',
   gender: 'unisex',
-  availability: 'disponible',
+  availability: 'agotado',
   badge_label: '',
   badge_type: '',
   features: '',
@@ -98,6 +100,9 @@ export default function ProductEditor({ productId, categories, initialNotice = '
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(initialNotice);
+  const [savedAvailability, setSavedAvailability] = useState(null);
+  // null = sin inventario instalado (o producto nuevo)
+  const [stock, setStock] = useState(null);
 
   const categoryOptions = useMemo(
     () =>
@@ -108,18 +113,27 @@ export default function ProductEditor({ productId, categories, initialNotice = '
   );
 
   const loadProduct = useCallback(async () => {
-    const { data, error: loadError } = await supabase
-      .from('products')
-      .select(DETAIL_SELECT)
-      .eq('id', productId)
-      .single();
+    const [{ data, error: loadError }, totals] = await Promise.all([
+      supabase.from('products').select(DETAIL_SELECT).eq('id', productId).single(),
+      loadProductStock(productId).catch(() => null),
+    ]);
     if (loadError) {
       setError(describeError(loadError));
     } else {
       setForm(productToForm(data));
+      setSavedAvailability(data.availability);
+      setStock(totals ? totals[productId] ?? 0 : null);
       setVariants(sortVariants(data.product_variants));
     }
     setLoading(false);
+  }, [productId]);
+
+  const refreshAvailability = useCallback(async () => {
+    const { data } = await supabase.from('products').select('availability').eq('id', productId).single();
+    if (data) {
+      setSavedAvailability(data.availability);
+      setForm((prev) => ({ ...prev, availability: data.availability }));
+    }
   }, [productId]);
 
   const reloadVariants = useCallback(async () => {
@@ -186,7 +200,10 @@ export default function ProductEditor({ productId, categories, initialNotice = '
     const { error: updateError } = await supabase.from('products').update(payload).eq('id', productId);
     setSaving(false);
     if (updateError) setError(describeError(updateError));
-    else setNotice('Producto guardado.');
+    else {
+      setNotice('Producto guardado.');
+      await refreshAvailability();
+    }
   };
 
   const deleteProduct = async () => {
@@ -261,11 +278,32 @@ export default function ProductEditor({ productId, categories, initialNotice = '
               {GENDER_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </Field>
-          <Field label="Disponibilidad">
-            <select value={form.availability} onChange={(e) => setField('availability', e.target.value)}>
-              {AVAILABILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </Field>
+          {!isNew && (
+            <>
+              <Field
+                label="Disponibilidad en la web"
+                help={
+                  isOutOfSync(savedAvailability, stock)
+                    ? 'Se puso a mano antes del inventario. Se corrige al sincronizar desde Existencias o al mover stock.'
+                    : 'La controla el inventario: Disponible con stock, Agotado en 0.'
+                }
+              >
+                <div className="erp-static-field">
+                  <AvailabilityStatus availability={savedAvailability} stock={stock} />
+                </div>
+              </Field>
+              <div className="adm-field">
+                <CheckboxField
+                  label="Próximamente (viene en camino)"
+                  checked={form.availability === 'proximamente'}
+                  onChange={(v) => setField('availability', v ? 'proximamente' : stock > 0 ? 'disponible' : 'agotado')}
+                />
+                <span className="adm-field-help">
+                  {stock > 0 ? 'Solo se puede marcar cuando no hay stock.' : 'Se quita solo cuando entra stock.'}
+                </span>
+              </div>
+            </>
+          )}
           <Field label="Insignia (texto)" help="ej. Lo más vendido, GPS, Nuevo">
             <input type="text" value={form.badge_label} onChange={(e) => setField('badge_label', e.target.value)} />
           </Field>
@@ -290,12 +328,16 @@ export default function ProductEditor({ productId, categories, initialNotice = '
           <Field label="Características" help="Una por línea." wide>
             <textarea rows={5} value={form.features} onChange={(e) => setField('features', e.target.value)} />
           </Field>
-          <Field label="Especificaciones" help="Una por línea, con el formato: Etiqueta | Valor" wide>
+          <Field
+            label="Especificaciones"
+            help="Una línea sin | es un título (Conectividad, Audio…). Debajo, cada campo: Etiqueta | Valor. Varios campos seguidos quedan en el mismo grupo."
+            wide
+          >
             <textarea
-              rows={5}
+              rows={8}
               value={form.specifications}
               onChange={(e) => setField('specifications', e.target.value)}
-              placeholder={'Pantalla | 1.43" AMOLED\nResistencia al agua | 5 ATM'}
+              placeholder={'Conectividad\nVersión Bluetooth | 6.0\nChip | BT8932E\n\nAudio\nTamaño del driver | Ø10mm\nCódecs de audio | AAC / SBC'}
             />
           </Field>
           <CheckboxField label="Destacado en la home" checked={form.is_featured} onChange={(v) => setField('is_featured', v)} />

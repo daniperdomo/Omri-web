@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   ZoomIn
 } from 'lucide-react';
+import { availabilityOf } from '../lib/availability';
 import { useSiteSettings } from '../lib/catalog';
 import { catalogPath, goBack, productPath } from '../lib/router';
 import { applyMeta, formatUsd, productMeta } from '../lib/seo';
@@ -25,16 +26,70 @@ function colorFromLocation(product) {
   return product.colors?.find((color) => color.id === id) || product.colors?.[0] || null;
 }
 
-function whatsappOrderUrl(number, { product, color, sku, quantity }) {
+function specGroups(specs) {
+  const groups = [];
+  let current = null;
+  for (const item of specs) {
+    const heading = item.value == null || item.value === '';
+    if (heading) {
+      current = { title: item.label, items: [] };
+      groups.push(current);
+    } else {
+      if (!current) {
+        current = { title: null, items: [] };
+        groups.push(current);
+      }
+      current.items.push(item);
+    }
+  }
+  return groups;
+}
+
+function SpecsBlock({ specs }) {
+  const grouped = specs.some((item) => item.value == null || item.value === '');
+  if (!grouped) {
+    return (
+      <div className="pdp-specs-table">
+        {specs.map((item, idx) => (
+          <div key={idx} className="pdp-spec-row">
+            <span className="pdp-spec-label">{item.label}</span>
+            <span className="pdp-spec-value">{item.value}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <ul className="pdp-spec-groups">
+      {specGroups(specs).map((group, idx) => (
+        <li key={idx} className="pdp-spec-group">
+          {group.title && <span className="pdp-spec-group-title">{group.title}</span>}
+          {group.items.length > 0 && (
+            <ul>
+              {group.items.map((item, itemIdx) => (
+                <li key={itemIdx}>
+                  <span className="pdp-spec-field">{item.label}:</span> {item.value}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function whatsappOrderUrl(number, { product, available, color, sku, quantity }) {
   const lines = [
-    product.inStock
+    available
       ? 'Hola, quiero pedir este producto:'
       : 'Hola, quiero saber cuándo estará disponible este producto:',
     `• Producto: ${product.title}`,
     color && `• Color: ${color.name}`,
     sku && `• SKU: ${sku}`,
-    product.inStock && `• Cantidad: ${quantity}`,
-    product.inStock &&
+    available && `• Cantidad: ${quantity}`,
+    available &&
       (quantity > 1
         ? `• Precio: ${formatUsd(product.price)} c/u (total ${formatUsd(product.price * quantity)})`
         : `• Precio: ${formatUsd(product.price)}`),
@@ -106,11 +161,13 @@ export default function ProductDetailPage({ product }) {
     .map((p) => p.trim())
     .filter(Boolean);
 
+  const status = availabilityOf(product, currentVariant);
+  const available = status.key === 'disponible';
   const totalPriceFormatted = `$${(product.price * quantity).toFixed(2)}`;
   const orderUrl = whatsappNumber
-    ? whatsappOrderUrl(whatsappNumber, { product, color: selectedColor, sku: currentVariant?.sku, quantity })
+    ? whatsappOrderUrl(whatsappNumber, { product, available, color: selectedColor, sku: currentVariant?.sku, quantity })
     : null;
-  const orderLabel = product.inStock ? `Pedir por WhatsApp | ${totalPriceFormatted}` : 'Consultar disponibilidad';
+  const orderLabel = available ? `Pedir por WhatsApp | ${totalPriceFormatted}` : 'Consultar disponibilidad';
 
   return (
     <main className="pdp-page-wrapper">
@@ -197,25 +254,33 @@ export default function ProductDetailPage({ product }) {
                     Color: <span className="pdp-color-name">{selectedColor?.name}</span>
                   </p>
                   <div className="pdp-color-swatches">
-                    {product.colors.map((color) => (
-                      <button
-                        key={color.id}
-                        type="button"
-                        className={`pdp-swatch-circle ${selectedColor?.id === color.id ? 'active' : ''}`}
-                        style={{ backgroundColor: color.hex }}
-                        onClick={() => handleColorSelect(color)}
-                        aria-label={color.name}
-                        title={color.name}
-                      />
-                    ))}
+                    {product.colors.map((color) => {
+                      const colorStatus = availabilityOf(product, color);
+                      const unavailable = colorStatus.key !== 'disponible';
+                      const label = unavailable ? `${color.name} · ${colorStatus.label}` : color.name;
+                      return (
+                        <button
+                          key={color.id}
+                          type="button"
+                          className={`pdp-swatch-circle ${selectedColor?.id === color.id ? 'active' : ''} ${unavailable ? 'is-unavailable' : ''}`}
+                          style={{ backgroundColor: color.hex }}
+                          onClick={() => handleColorSelect(color)}
+                          aria-label={label}
+                          title={label}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               )}
 
-              {!product.inStock && <p className="pdp-stock-note">Agotado por ahora</p>}
+              <p className={`pdp-stock-status is-${status.tone}`}>
+                <span className="pdp-stock-dot" aria-hidden="true" />
+                {status.detail}
+              </p>
 
               {/* Quantity Selector */}
-              {product.inStock && (
+              {available && (
               <div className="pdp-quantity-section">
                 <p className="pdp-section-label">Cantidad:</p>
                 <div className="pdp-quantity-control">
@@ -369,14 +434,7 @@ export default function ProductDetailPage({ product }) {
 
               {isSpecsOpen && (
                 <div className="pdp-accordion-content">
-                  <div className="pdp-specs-table">
-                    {specs.map((item, idx) => (
-                      <div key={idx} className="pdp-spec-row">
-                        <span className="pdp-spec-label">{item.label}</span>
-                        <span className="pdp-spec-value">{item.value}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <SpecsBlock specs={specs} />
                 </div>
               )}
             </div>

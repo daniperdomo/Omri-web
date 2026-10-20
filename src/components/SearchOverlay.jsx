@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, X } from 'lucide-react';
+import { availabilityOf } from '../lib/availability';
 import { searchProducts, useCatalog } from '../lib/catalog';
 import { Link, navigate, productPath } from '../lib/router';
 
@@ -81,7 +82,7 @@ export default function SearchOverlay({ onClose }) {
                       <span className="search-result-title">{product.title}</span>
                       <span className="search-result-price">
                         {product.priceFormatted}
-                        {!product.inStock && <span className="search-result-out"> · Agotado</span>}
+                        {!product.inStock && <span className="search-result-out"> · {availabilityOf(product).label}</span>}
                       </span>
                     </span>
                   </Link>

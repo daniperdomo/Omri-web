@@ -1,3 +1,5 @@
+import { availabilityOf } from '../lib/availability';
+
 // Features and technical specifications dictionary for OMRI, Cubitt, and Casio products
 export function getProductSpecsAndFeatures(product) {
   if (!product) return { features: [], specs: [] };
@@ -177,7 +179,7 @@ export function getProductSpecsAndFeatures(product) {
     ],
     specs: [
       { label: 'Categoría', value: product.category || 'General' },
-      { label: 'Disponibilidad', value: product.inStock ? 'En stock inmediato' : 'Agotado' },
+      { label: 'Disponibilidad', value: product.inStock ? 'En stock inmediato' : availabilityOf(product).label },
       { label: 'Garantía', value: '1 año de garantía oficial' },
       { label: 'Envío', value: 'Despacho nacional en 3–5 días hábiles' }
     ]

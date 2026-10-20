@@ -8,11 +8,11 @@ export const GENDER_OPTIONS = [
   { value: 'unisex', label: 'Unisex' },
 ];
 
-export const AVAILABILITY_OPTIONS = [
-  { value: 'disponible', label: 'Disponible' },
-  { value: 'agotado', label: 'Agotado' },
-  { value: 'proximamente', label: 'Próximamente' },
-];
+// La disponibilidad no coincide con el stock: se puso a mano antes de existir el inventario.
+export function isOutOfSync(availability, stock) {
+  if (stock == null) return false;
+  return (availability === 'disponible') !== (stock > 0);
+}
 
 export const BADGE_TYPE_OPTIONS = [
   { value: '', label: 'Sin tipo' },
@@ -22,10 +22,6 @@ export const BADGE_TYPE_OPTIONS = [
   { value: 'material', label: 'Material' },
   { value: 'new', label: 'Nuevo' },
 ];
-
-export function optionLabel(options, value) {
-  return options.find((o) => o.value === value)?.label ?? value ?? '—';
-}
 
 export function slugify(text) {
   return (text || '')
@@ -85,18 +81,29 @@ export function linesToList(text) {
   return (text || '').split('\n').map((l) => l.trim()).filter(Boolean);
 }
 
+const isSpecHeading = (spec) => spec.value == null || spec.value === '';
+
 export function specsToText(specs) {
-  return (specs || []).map((s) => `${s.label} | ${s.value}`).join('\n');
+  return (specs || [])
+    .map((spec) => (isSpecHeading(spec) ? spec.label : `${spec.label} | ${spec.value}`))
+    .join('\n');
 }
 
+// Una línea sin "|" es el título de un grupo. Las líneas "Etiqueta | Valor"
+// que van debajo son los campos de ese grupo.
 export function textToSpecs(text) {
-  return linesToList(text).map((line) => {
-    const idx = line.indexOf('|');
-    if (idx === -1) {
-      throw new Error(`La especificación "${line}" no tiene el separador "|" (Etiqueta | Valor).`);
-    }
-    return { label: line.slice(0, idx).trim(), value: line.slice(idx + 1).trim() };
-  });
+  return (text || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf('|');
+      if (idx === -1) return { label: line, value: null };
+      const label = line.slice(0, idx).trim();
+      const value = line.slice(idx + 1).trim();
+      if (!label) throw new Error(`La especificación "${line}" no tiene etiqueta antes de "|".`);
+      return { label, value };
+    });
 }
 
 export async function uploadImage(file, folder) {

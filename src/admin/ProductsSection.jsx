@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import ProductEditor from './ProductEditor';
-import { AVAILABILITY_OPTIONS, describeError, formatUsd, optionLabel } from './utils';
+import AvailabilityStatus from './AvailabilityStatus';
+import { loadProductStock } from './erp/inventoryApi';
+import { describeError, formatUsd, isOutOfSync } from './utils';
 import { Alert, ColorDot } from './ui';
 
 const LIST_SELECT = `
@@ -24,6 +26,8 @@ function coverImage(product) {
 export default function ProductsSection() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  // null = el módulo de inventario no está instalado
+  const [stock, setStock] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [brandFilter, setBrandFilter] = useState('all');
@@ -34,15 +38,17 @@ export default function ProductsSection() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [productsRes, categoriesRes] = await Promise.all([
+    const [productsRes, categoriesRes, stockRes] = await Promise.all([
       supabase.from('products').select(LIST_SELECT).order('sort_order').order('title'),
       supabase.from('categories').select('id, name, brand_id, sort_order, brands ( name )').order('sort_order'),
+      loadProductStock().then((data) => ({ data }), (error) => ({ error })),
     ]);
-    const loadError = productsRes.error || categoriesRes.error;
+    const loadError = productsRes.error || categoriesRes.error || stockRes.error;
     if (loadError) setError(describeError(loadError));
     else {
       setProducts(productsRes.data);
       setCategories(categoriesRes.data);
+      setStock(stockRes.data);
     }
     setLoading(false);
   }, []);
@@ -68,6 +74,8 @@ export default function ProductsSection() {
       );
     });
   }, [products, brandFilter, search]);
+
+  const outOfSync = stock ? products.filter((p) => isOutOfSync(p.availability, stock[p.id] ?? 0)).length : 0;
 
   if (editorId !== undefined) {
     return (
@@ -109,6 +117,13 @@ export default function ProductsSection() {
       </header>
 
       <Alert onClose={() => setError('')}>{error}</Alert>
+      {outOfSync > 0 && (
+        <Alert kind="info">
+          {outOfSync === 1 ? '1 producto no coincide' : `${outOfSync} productos no coinciden`} con el inventario (marcados «Sin
+          sincronizar»). Cuando termines de cargar el stock, pulsa «Sincronizar con la web» en{' '}
+          <a href="#existencias">Inventario › Existencias</a>.
+        </Alert>
+      )}
       {!loading && categories.length === 0 && (
         <Alert kind="info">Para crear productos necesitas al menos una marca y una categoría.</Alert>
       )}
@@ -142,7 +157,7 @@ export default function ProductsSection() {
                 <th>Marca · Categoría</th>
                 <th>Precio</th>
                 <th>Variantes</th>
-                <th>Disponibilidad</th>
+                <th>En la web</th>
                 <th>Estado</th>
                 <th aria-label="Acciones" />
               </tr>
@@ -171,7 +186,7 @@ export default function ProductsSection() {
                         ))}
                       </div>
                     </td>
-                    <td>{optionLabel(AVAILABILITY_OPTIONS, p.availability)}</td>
+                    <td><AvailabilityStatus availability={p.availability} stock={stock ? stock[p.id] ?? 0 : null} /></td>
                     <td>
                       {p.is_active ? 'Activo' : 'Inactivo'}
                       {p.is_featured && <span className="adm-badge">Destacado</span>}

@@ -13,12 +13,25 @@ const client =
       })
     : null;
 
-const PRODUCT_SELECT = `
+const productSelect = (variantColumns) => `
   id, category_id, slug, title, subtitle, description, price_usd, gender, availability,
   badge_label, badge_type, features, specifications, is_featured, sort_order, published_at,
-  product_variants ( id, sku, name, hex, sort_order,
+  product_variants ( ${variantColumns},
     product_images ( id, url, alt, label, sort_order, is_primary ) )
 `;
+const VARIANT_COLUMNS = 'id, sku, name, hex, sort_order, in_stock';
+// Sin database/disponibilidad_variantes.sql la columna in_stock no existe.
+const LEGACY_VARIANT_COLUMNS = 'id, sku, name, hex, sort_order';
+const UNDEFINED_COLUMN = '42703';
+
+function fetchProducts(variantColumns) {
+  return client
+    .from('products')
+    .select(productSelect(variantColumns))
+    .order('is_featured', { ascending: false })
+    .order('sort_order')
+    .order('title');
+}
 
 const bySortOrder = (a, b) => a.sort_order - b.sort_order;
 
@@ -36,6 +49,7 @@ function mapVariant(variant, title) {
     sku: variant.sku,
     name: variant.name,
     hex: variant.hex,
+    inStock: variant.in_stock ?? null,
     images,
     image: cover?.url ?? null,
   };
@@ -81,12 +95,9 @@ async function fetchCatalog() {
   const [brandsRes, categoriesRes, productsRes, rateRes] = await Promise.all([
     client.from('brands').select('id, slug, name, logo_url, tagline, description').order('sort_order').order('name'),
     client.from('categories').select('id, brand_id, slug, name').order('sort_order').order('name'),
-    client
-      .from('products')
-      .select(PRODUCT_SELECT)
-      .order('is_featured', { ascending: false })
-      .order('sort_order')
-      .order('title'),
+    fetchProducts(VARIANT_COLUMNS).then((res) =>
+      res.error?.code === UNDEFINED_COLUMN ? fetchProducts(LEGACY_VARIANT_COLUMNS) : res,
+    ),
     client
       .from('exchange_rates')
       .select('rate_ves')

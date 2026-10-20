@@ -1952,6 +1952,33 @@ button {
   box-shadow: 0 0 0 2.5px #FFFFFF, 0 0 0 4.5px #111111;
 }
 
+/* Color sin stock: un poco apagado y una línea fina, sin tapar el color. */
+.pdp-swatch-circle.is-unavailable,
+.color-swatch-circle.is-unavailable {
+  position: relative;
+  overflow: hidden;
+}
+
+.pdp-swatch-circle.is-unavailable::before,
+.color-swatch-circle.is-unavailable::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.pdp-swatch-circle.is-unavailable::after,
+.color-swatch-circle.is-unavailable::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -10%;
+  width: 120%;
+  height: 1px;
+  background: rgba(28, 28, 28, 0.55);
+  transform: translateY(-50%) rotate(-45deg);
+}
+
 /* Quantity Selector */
 .pdp-quantity-section {
   margin-bottom: 24px;
@@ -2038,12 +2065,25 @@ button {
   text-align: center;
 }
 
-.pdp-stock-note {
+.pdp-stock-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #B91C1C;
   margin-bottom: 16px;
 }
+
+.pdp-stock-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pdp-stock-status.is-in { color: #15803D; }
+.pdp-stock-status.is-out { color: #B91C1C; }
+.pdp-stock-status.is-soon { color: #B45309; }
 
 .pdp-btn-primary:hover:not(:disabled) {
   background-color: var(--omri-cream-hover);
@@ -2314,6 +2354,37 @@ button {
   text-align: right;
   max-width: 62%;
   line-height: 1.35;
+}
+
+.pdp-spec-groups,
+.pdp-spec-groups ul {
+  list-style: disc;
+  margin: 0;
+  padding-left: 1.15em;
+}
+
+.pdp-spec-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #111827;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pdp-spec-group > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pdp-spec-group-title {
+  font-weight: 700;
+}
+
+.pdp-spec-field {
+  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -3001,11 +3072,6 @@ button {
   padding: 0;
 }
 
-.color-swatch-circle--static {
-  pointer-events: none;
-  cursor: default;
-}
-
 .color-swatch-circle:hover {
   transform: scale(1.18);
 }
@@ -3034,8 +3100,16 @@ button {
   margin-top: 2px;
 }
 
+.nike-card-status.status-in {
+  color: #15803D;
+}
+
 .nike-card-status.status-out {
   color: #D32F2F;
+}
+
+.nike-card-status.status-soon {
+  color: #B45309;
 }
 
 /* Price — First, slightly larger but NOT bold */
@@ -3529,6 +3603,24 @@ button {
   font-size: 13px;
   color: #9CA3AF;
   flex-shrink: 0;
+}
+
+.mob-menu__brand {
+  flex: 1;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.mob-menu__chevron-btn {
+  display: grid;
+  place-items: center;
+  margin: -8px -8px -8px 0;
+  padding: 8px;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 
 .mob-menu__item--button,
@@ -4253,6 +4345,11 @@ button {
   height: 100%;
   object-fit: contain;
   transition: transform 0.35s ease;
+}
+
+.discover-card--compact .discover-card__media img {
+  width: 84%;
+  height: 84%;
 }
 
 .discover-card__name {

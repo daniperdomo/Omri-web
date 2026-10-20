@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { ChevronDown, ChevronUp, ArrowRight, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from './ProductCard';
+import { availabilityOf, defaultVariant } from '../lib/availability';
 import { useCatalog } from '../lib/catalog';
 import { Link, catalogPath, navigate } from '../lib/router';
 import { applyMeta, catalogMeta } from '../lib/seo';
@@ -37,13 +38,17 @@ const priceRanges = [
 
 // Cubitt shows one card per color. The other brands stay one card per product.
 function catalogCards(products, brandKey) {
-  if (brandKey !== 'cubitt') {
-    return products.map((product) => ({ key: product.id, product, color: null }));
-  }
+  const card = (product, color) => ({
+    key: color ? `${product.id}-${color.id}` : product.id,
+    product,
+    color,
+    inStock: availabilityOf(product, color ?? defaultVariant(product)).key === 'disponible',
+  });
+  if (brandKey !== 'cubitt') return products.map((product) => card(product, null));
   return products.flatMap((product) => {
     const colors = product.colors ?? [];
-    if (colors.length === 0) return [{ key: product.id, product, color: null }];
-    return colors.map((color) => ({ key: `${product.id}-${color.id}`, product, color }));
+    if (colors.length === 0) return [card(product, null)];
+    return colors.map((color) => card(product, color));
   });
 }
 
@@ -145,13 +150,10 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
   }, [isFilterDrawerOpen]);
 
   // Filtering and Sorting logic
-  const filteredProducts = useMemo(() => {
-    if (!currentCategory) return [];
-
-    let list = brandData.products.filter((product) => product.categorySlug === currentCategory.slug);
-    if (onlyInStock) {
-      list = list.filter(p => p.inStock);
-    }
+  const filteredCards = useMemo(() => {
+    let list = currentCategory
+      ? brandData.products.filter((product) => product.categorySlug === currentCategory.slug)
+      : [...brandData.products];
     if (selectedPriceRange !== 'all') {
       const range = priceRanges.find(r => r.id === selectedPriceRange);
       if (range) list = list.filter(p => p.price >= range.min && p.price <= range.max);
@@ -160,8 +162,9 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
     else if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
     else if (sortBy === 'name-asc') list.sort((a, b) => a.title.localeCompare(b.title));
 
-    return list;
-  }, [brandData, currentCategory, onlyInStock, selectedPriceRange, sortBy]);
+    const cards = catalogCards(list, brandKey);
+    return onlyInStock ? cards.filter((c) => c.inStock) : cards;
+  }, [brandData, brandKey, currentCategory, onlyInStock, selectedPriceRange, sortBy]);
 
   const resetFilters = () => {
     setSelectedCategory('Todos');
@@ -226,8 +229,9 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
   const categoryProducts = currentCategory
     ? brandData.products.filter((product) => product.categorySlug === currentCategory.slug)
     : brandData.products;
-  const inStockCount = categoryProducts.filter(p => p.inStock).length;
-  const outOfStockCount = categoryProducts.filter(p => !p.inStock).length;
+  const categoryCards = catalogCards(categoryProducts, brandKey);
+  const inStockCount = categoryCards.filter((c) => c.inStock).length;
+  const outOfStockCount = categoryCards.length - inStockCount;
 
   // Helper for capitalizing the first letter of each word
   const toTitleCase = (str) => {
@@ -240,13 +244,9 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
 
   // Editorial Title & Description matching requested layout
   const headerTitle = useMemo(() => {
-    if (selectedCategory) {
-      return `${brandData.name} · ${toTitleCase(selectedCategory)}`;
-    }
-    if (brandKey === 'cubitt') return 'Smartwatches y Wearables Cubitt';
-    if (brandKey === 'omri') return 'Colección Exclusiva Omri';
-    return `Relojes ${brandData.name}`;
-  }, [brandData, brandKey, selectedCategory]);
+    if (selectedCategory) return `${brandData.name} · ${toTitleCase(selectedCategory)}`;
+    return brandData.name;
+  }, [brandData, selectedCategory]);
 
   const headerDescription = useMemo(() => {
     if (brandData.description) return brandData.description;
@@ -340,24 +340,11 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
           </div>
 
           {/* Full-Width 4-Column Products Grid */}
-          {filteredProducts.length > 0 ? (
+          {filteredCards.length > 0 ? (
             <div className="catalog-grid">
-              {catalogCards(filteredProducts, brandKey).map((card) => (
+              {filteredCards.map((card) => (
                 <ProductCard key={card.key} product={card.product} color={card.color} />
               ))}
-            </div>
-          ) : !currentCategory ? (
-            <div className="catalog-empty-state">
-              <div className="empty-icon-circle">
-                <SlidersHorizontal size={28} />
-              </div>
-              <h3 className="empty-title">Elige una categoría</h3>
-              <p className="empty-desc">
-                Los productos de {brandData.name} se ven por categoría, desde el menú o desde el filtro.
-              </p>
-              <button type="button" className="empty-reset-btn" onClick={() => { setCategoryOpen(true); setIsFilterDrawerOpen(true); }}>
-                Abrir filtro
-              </button>
             </div>
           ) : (
             <div className="catalog-empty-state">
@@ -516,6 +503,17 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
 
           {/* Section: Categoría */}
           <FilterSection title="Categoría / Tipo de producto" isOpen={categoryOpen} onToggle={() => setCategoryOpen(!categoryOpen)}>
+            <label className="filter-checkbox-label">
+              <input
+                type="radio"
+                name="drawer-category"
+                className="filter-checkbox-input"
+                checked={!selectedCategory}
+                onChange={() => setSelectedCategory('Todos')}
+              />
+              <span className="filter-custom-checkbox filter-custom-radio" />
+              <span className="filter-checkbox-text">Todas ({brandData.products.length})</span>
+            </label>
             {brandData.categories.map((category) => {
               const cat = category.name;
               const count = brandData.products.filter(p => p.categorySlug === category.slug).length;

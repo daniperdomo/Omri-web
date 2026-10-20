@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { availabilityOf, defaultVariant } from '../lib/availability';
 import { Link, productPath } from '../lib/router';
 
 // Formats price: removes " USD" and decimal places → "$129.00 USD" → "$129"
@@ -12,15 +13,19 @@ function formatPrice(product) {
 }
 
 export default function ProductCard({ product, color = null }) {
-  // If product has colors, default to the first color. A pinned color is its own card.
-  const [hoveredColor, setHoveredColor] = useState(null);
-  const selectedColor = color || hoveredColor || (product.colors?.[0] ?? null);
+  // Hover previews a color. A click keeps it. A pinned color is the card's default.
+  const [previewColor, setPreviewColor] = useState(null);
+  const [chosenColor, setChosenColor] = useState(null);
+  const selectedColor = previewColor || chosenColor || color || (product.colors?.[0] ?? null);
 
   const currentImage = selectedColor?.image || product.image;
-  const title = color ? `${product.title} – ${color.name}` : product.title;
+  const title = color && selectedColor ? `${product.title} – ${selectedColor.name}` : product.title;
+  const linkColor = color || chosenColor || previewColor ? selectedColor : null;
+  // Sin color fijado ni elegido, la tarjeta representa al producto entero.
+  const status = availabilityOf(product, product.colors ? linkColor : defaultVariant(product));
 
   return (
-    <article className={`nike-product-card ${!product.inStock ? 'out-of-stock' : ''}`}>
+    <article className={`nike-product-card ${status.key !== 'disponible' ? 'out-of-stock' : ''}`}>
       {/* Product Main Image Box */}
       <div className="nike-card-image-box">
         {currentImage && (
@@ -42,41 +47,36 @@ export default function ProductCard({ product, color = null }) {
 
         {/* Product Title — its link covers the whole card */}
         <h3 className="nike-card-title">
-          <Link to={productPath(product, color)} className="nike-card-link">
+          <Link to={productPath(product, linkColor)} className="nike-card-link">
             {title}
           </Link>
         </h3>
 
-        {/* Out of stock indicator only */}
-        {!product.inStock && (
-          <span className="nike-card-status status-out">Agotado</span>
-        )}
+        <span className={`nike-card-status status-${status.tone}`}>{status.label}</span>
 
         {/* Solid Color Swatches — at the bottom of the card */}
         {product.colors && product.colors.length > 1 && (
-          <div className="product-color-swatches" aria-label="Colores disponibles">
+          <div
+            className="product-color-swatches"
+            aria-label="Colores disponibles"
+            onMouseLeave={() => setPreviewColor(null)}
+          >
             {product.colors.map((swatch) => {
               const isSelected = selectedColor?.id === swatch.id;
-              if (color) {
-                return (
-                  <span
-                    key={swatch.id}
-                    className={`color-swatch-circle color-swatch-circle--static ${isSelected ? 'active' : ''}`}
-                    style={{ backgroundColor: swatch.hex }}
-                    title={swatch.name}
-                  />
-                );
-              }
+              const swatchStatus = availabilityOf(product, swatch);
+              const unavailable = swatchStatus.key !== 'disponible';
+              const label = unavailable ? `${swatch.name} · ${swatchStatus.label}` : swatch.name;
               return (
                 <button
                   key={swatch.id}
                   type="button"
-                  className={`color-swatch-circle ${isSelected ? 'active' : ''}`}
+                  className={`color-swatch-circle ${isSelected ? 'active' : ''} ${unavailable ? 'is-unavailable' : ''}`}
                   style={{ backgroundColor: swatch.hex }}
-                  onClick={() => setHoveredColor(swatch)}
-                  onMouseEnter={() => setHoveredColor(swatch)}
-                  aria-label={`Color ${swatch.name}`}
-                  title={swatch.name}
+                  onClick={() => setChosenColor(swatch)}
+                  onMouseEnter={() => setPreviewColor(swatch)}
+                  aria-label={`Color ${label}`}
+                  aria-pressed={isSelected}
+                  title={label}
                 />
               );
             })}

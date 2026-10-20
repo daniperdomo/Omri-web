@@ -4,15 +4,15 @@ import SnapCarousel from './SnapCarousel';
 const DROPS = [
   {
     id: 1,
-    title: 'Omri Urban Techwear',
-    image: '/drop1_lifestyle.png',
-    url: '#drop-techwear'
+    title: 'Cargador Rápido Omri 25w',
+    image: '/recienllegado-omri.jpg',
+    url: '/omri/cargadores'
   },
   {
     id: 2,
-    title: 'Aura X1 Titanium',
-    image: '/drop2_phone.png',
-    url: '#drop-aura'
+    title: 'Cubitt Coffee Mug',
+    image: '/CT-COF9E-4.webp',
+    url: '/cubitt/termos'
   },
   {
     id: 3,

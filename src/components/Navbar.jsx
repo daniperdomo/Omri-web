@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, User, ChevronUp, ChevronDown, ChevronRight, ChevronLeft, X } from 'lucide-react';
-import { useCatalog } from '../lib/catalog';
+import { normalizeText, useCatalog } from '../lib/catalog';
 import { Link, catalogPath, navigate, productPath } from '../lib/router';
 import SearchOverlay from './SearchOverlay';
 
@@ -10,6 +10,85 @@ const BRANDS = [
   { name: 'Cubitt', slug: 'cubitt' },
   { name: 'Omri', slug: 'omri' },
 ];
+
+// Estructura fija del menú de Cubitt. Cada nombre se enlaza al producto real
+// de la base; si todavía no existe, se queda en el menú y lleva a su categoría.
+// grouped: los nombres son tipos de producto (no modelos), así que no se
+// añaden los productos sueltos de la categoría.
+const CUBITT_MENU = [
+  [{ category: 'Smartwatches', items: [{ name: 'Aura Pro 2', badge: 'NUEVO' }, { name: 'Aura 2' }, { name: 'Viva Pro 2' }, { name: 'Viva 2' }, { name: 'Terra' }, { name: 'Terra Edición Especial', badge: 'SPECIAL' }] }],
+  [
+    { category: 'Audio', grouped: true, items: [{ name: 'Audífonos', badge: 'NUEVO' }, { name: 'Bocinas' }] },
+    { category: 'Básculas', items: [{ name: 'Báscula de cocina' }, { name: 'Báscula corporal' }] },
+  ],
+  [{ category: 'Termos', items: [{ name: 'Hydro Bottle', badge: 'TOP' }, { name: 'Tumbler' }, { name: 'Mini Tumbler' }, { name: 'Travel Mug' }, { name: 'Coffee Mug' }] }],
+  [{ category: 'Accesorios', items: [{ name: 'Backpack' }, { name: 'Duffle Bag' }, { name: 'Belt Bag' }, { name: 'Gorra' }, { name: 'Cargador' }, { name: 'Correas' }] }],
+];
+const CUBITT_FEATURED_COUNT = 4;
+
+const menuTitle = (title) => normalizeText(title).replace(/^cubitt\s+/, '');
+
+function findMenuProduct(products, name, used) {
+  const wanted = menuTitle(name);
+  const free = products.filter((product) => !used.has(product.id));
+  return (
+    free.find((product) => menuTitle(product.title) === wanted) ||
+    free.find((product) => menuTitle(product.title).startsWith(`${wanted} `)) ||
+    null
+  );
+}
+
+function cubittMenuFromCatalog(brand) {
+  const products = brand?.products ?? [];
+  const categoryFor = (name) =>
+    brand?.categories.find((category) => normalizeText(category.name) === normalizeText(name)) ?? null;
+
+  const columns = CUBITT_MENU.map((groups) => ({
+    groups: groups.map((group) => {
+      const category = categoryFor(group.category);
+      const categoryTo = catalogPath('cubitt', category?.slug);
+      const inCategory = category ? products.filter((product) => product.categorySlug === category.slug) : [];
+      const used = new Set();
+
+      const items = group.items.map((item) => {
+        const product = group.grouped ? null : findMenuProduct(inCategory, item.name, used);
+        if (product) used.add(product.id);
+        return {
+          name: product ? product.title : item.name,
+          badge: product?.badge || item.badge,
+          to: product ? productPath(product) : categoryTo,
+        };
+      });
+
+      if (!group.grouped) {
+        for (const product of inCategory) {
+          if (!used.has(product.id)) items.push({ name: product.title, badge: product.badge, to: productPath(product) });
+        }
+      }
+
+      return { title: category?.name ?? group.category, to: categoryTo, items };
+    }),
+  }));
+
+  const featured = [...products]
+    .filter((product) => product.image)
+    .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''))
+    .slice(0, CUBITT_FEATURED_COUNT)
+    .map((product) => ({
+      id: product.id,
+      title: product.title,
+      price: product.priceFormatted.replace(/\.00 USD$/, '').replace(/ USD$/, ''),
+      badge: product.badge || 'NUEVO',
+      image: product.image,
+      to: productPath(product),
+    }));
+
+  return {
+    type: 'multi-column-grid',
+    columns,
+    featured: { title: 'Novedades Cubitt', to: catalogPath('cubitt'), products: featured },
+  };
+}
 
 function casioMenuFromCatalog(brand) {
   if (!brand) return null;
@@ -36,6 +115,8 @@ export default function Navbar({ activeBrand = null }) {
   const catalog = useCatalog();
   const casioBrand = catalog.status === 'ready' ? catalog.data.brands.casio : null;
   const casioMenu = useMemo(() => casioMenuFromCatalog(casioBrand), [casioBrand]);
+  const cubittBrand = catalog.status === 'ready' ? catalog.data.brands.cubitt : null;
+  const cubittMenu = useMemo(() => cubittMenuFromCatalog(cubittBrand), [cubittBrand]);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
@@ -111,24 +192,7 @@ export default function Navbar({ activeBrand = null }) {
 
   const megaMenuData = {
     Casio: casioMenu,
-    Cubitt: {
-      type: 'multi-column-grid',
-      columns: [
-        { groups: [{ title: 'Smartwatches', items: [{ name: 'Aura Pro 2', badge: 'NUEVO' }, { name: 'Aura 2' }, { name: 'Viva Pro 2' }, { name: 'Viva 2' }, { name: 'Terra' }, { name: 'Terra Edición Especial', badge: 'SPECIAL' }] }] },
-        { groups: [{ title: 'Audio', items: [{ name: 'Audifonos', badge: 'NUEVO' }, { name: 'Bocinas' }] }, { title: 'Básculas', items: [{ name: 'Báscula de cocina' }, { name: 'Báscula corporal' }] }] },
-        { groups: [{ title: 'Termos', items: [{ name: 'Hydro Bottle', badge: 'TOP' }, { name: 'Tumbler' }, { name: 'Mini Tumbler' }, { name: 'Travel Mug' }, { name: 'Coffee Mug' }] }] },
-        { groups: [{ title: 'Accesorios', items: [{ name: 'Backpack' }, { name: 'Duffle Bag' }, { name: 'Belt Bag' }, { name: 'Gorra' }, { name: 'Cargador' }, { name: 'Correas' }] }] }
-      ],
-      featured: {
-        title: 'Novedades Cubitt',
-        products: [
-          { id: 'cb-f1', title: 'Cubitt Aura Pro 2 AMOLED', price: '$119', badge: 'NUEVO', image: '/cubitt_smartwatch.png' },
-          { id: 'cb-f2', title: 'Cubitt Hydro Bottle 32oz', price: '$35', badge: 'MÁS VENDIDO', image: '/cubitt_bottle.png' },
-          { id: 'cb-f3', title: 'Cubitt Viva Pro 2 GPS', price: '$99', badge: 'DESTACADO', image: '/cubitt_smartwatch.png' },
-          { id: 'cb-f4', title: 'Cubitt Tumbler Stainless Steel', price: '$39', badge: 'NOVEDAD', image: '/cubitt_bottle.png' }
-        ]
-      }
-    },
+    Cubitt: cubittMenu,
     Omri: {
       type: 'tree-sidebar',
       tree: [
@@ -162,7 +226,7 @@ export default function Navbar({ activeBrand = null }) {
     }
     if (data.type === 'multi-column-grid') {
       return data.columns.flatMap(col =>
-        col.groups.flatMap(g => g.items.map(item => ({ label: item.name, category: g.title, badge: item.badge })))
+        col.groups.flatMap(g => g.items.map(item => ({ label: item.name, category: g.title, badge: item.badge, to: item.to })))
       );
     }
     return [];
@@ -192,14 +256,14 @@ export default function Navbar({ activeBrand = null }) {
                     className={`nav-item ${activeMenu === brand.name || isBrandActive ? 'active' : ''}`}
                     onMouseEnter={() => handleMenuHover(brand.name)}
                   >
-                    <button
-                      type="button"
+                    <Link
+                      to={catalogPath(brand.slug)}
                       className={`nav-link ${isBrandActive ? 'brand-selected' : ''}`}
-                      onClick={(event) => event.preventDefault()}
+                      onClick={closeAllMenus}
                       onFocus={() => handleMenuHover(brand.name)}
                     >
                       {brand.name}
-                    </button>
+                    </Link>
                   </li>
                 );
               })}
@@ -346,14 +410,16 @@ export default function Navbar({ activeBrand = null }) {
                     <div key={colIdx} className="nav-column">
                       {col.groups.map((group, grpIdx) => (
                         <div key={grpIdx} className="column-group">
-                          <h3 className="column-group-title">{group.title}</h3>
+                          <h3 className="column-group-title">
+                            <Link to={group.to} onClick={closeAllMenus}>{group.title}</Link>
+                          </h3>
                           <ul className="column-link-list">
                             {group.items.map((item, itemIdx) => (
                               <li key={itemIdx}>
-                                <a href="/cubitt" className="column-link" onClick={(event) => { event.preventDefault(); openBrand('cubitt', group.title); }}>
+                                <Link to={item.to} className="column-link" onClick={closeAllMenus}>
                                   <span>{item.name}</span>
                                   {item.badge && <span className="inline-tag">{item.badge}</span>}
-                                </a>
+                                </Link>
                               </li>
                             ))}
                           </ul>
@@ -364,20 +430,20 @@ export default function Navbar({ activeBrand = null }) {
                 </div>
                 <div className="featured-showcase-panel">
                   <div className="featured-header">
-                    <a href="/cubitt/smartwatches" className="featured-header-title" onClick={(event) => { event.preventDefault(); openBrand('cubitt', 'Smartwatches'); }}>
+                    <Link to={currentMegaMenu.featured.to} className="featured-header-title" onClick={closeAllMenus}>
                       <span>{currentMegaMenu.featured.title}</span><ChevronRight size={16} />
-                    </a>
+                    </Link>
                   </div>
                   <div className="featured-2x2-grid">
                     {currentMegaMenu.featured.products.map((prod) => (
-                      <a key={prod.id} href="/cubitt/smartwatches" className="featured-product-card" onClick={(event) => { event.preventDefault(); openBrand('cubitt', 'Smartwatches'); }}>
+                      <Link key={prod.id} to={prod.to} className="featured-product-card" onClick={closeAllMenus}>
                         <div className="featured-card-img-wrapper"><img src={prod.image} alt={prod.title} className="featured-card-img" /></div>
                         <div className="featured-card-info">
                           <span className="card-badge">{prod.badge}</span>
                           <h4 className="featured-card-title">{prod.title}</h4>
                           <span className="featured-card-price">{prod.price}</span>
                         </div>
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -407,15 +473,22 @@ export default function Navbar({ activeBrand = null }) {
             <>
               <nav className="mob-menu__nav" aria-label="Navegación principal">
                 {BRANDS.map((brand) => (
-                  <button
+                  <div
                     key={brand.slug}
-                    type="button"
-                    className={`mob-menu__item mob-menu__item--button ${activeBrand === brand.slug ? 'mob-menu__item--active' : ''}`}
-                    onClick={() => setMobileSubMenu(brand.name)}
+                    className={`mob-menu__item ${activeBrand === brand.slug ? 'mob-menu__item--active' : ''}`}
                   >
-                    <span>{brand.name}</span>
-                    <ChevronRight size={20} className="mob-menu__chevron" strokeWidth={1.6} />
-                  </button>
+                    <Link to={catalogPath(brand.slug)} className="mob-menu__brand" onClick={closeMobileMenu}>
+                      {brand.name}
+                    </Link>
+                    <button
+                      type="button"
+                      className="mob-menu__chevron-btn"
+                      aria-label={`Categorías de ${brand.name}`}
+                      onClick={() => setMobileSubMenu(brand.name)}
+                    >
+                      <ChevronRight size={20} className="mob-menu__chevron" strokeWidth={1.6} />
+                    </button>
+                  </div>
                 ))}
               </nav>
 
@@ -458,12 +531,26 @@ export default function Navbar({ activeBrand = null }) {
               </button>
 
               <nav aria-label={`Categorías de ${mobileSubMenu}`}>
+                <Link
+                  to={catalogPath(mobileBrand.slug)}
+                  className="mob-menu__item mob-menu__item--view-all"
+                  onClick={closeMobileMenu}
+                >
+                  Ver todo {mobileSubMenu}
+                </Link>
                 {getMobileSubItems(mobileSubMenu).map((item, idx) => (
                   <button
                     key={idx}
                     type="button"
                     className="mob-menu__sub-item mob-menu__item--button"
-                    onClick={() => openBrand(mobileBrand.slug, item.category || item.label)}
+                    onClick={() => {
+                      if (!item.to) {
+                        openBrand(mobileBrand.slug, item.category || item.label);
+                        return;
+                      }
+                      closeMobileMenu();
+                      navigate(item.to);
+                    }}
                   >
                     <div className="mob-menu__sub-item-text">
                       {item.category && <span className="mob-menu__sub-category">{item.category}</span>}
