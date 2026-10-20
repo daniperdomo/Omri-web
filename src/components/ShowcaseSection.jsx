@@ -1,5 +1,6 @@
 import React from 'react';
 import SnapCarousel from './SnapCarousel';
+import { Link } from '../lib/router';
 
 export default function ShowcaseSection() {
   return (
@@ -11,8 +12,8 @@ export default function ShowcaseSection() {
           <div className="showcase-card showcase-card-large">
             <div className="showcase-img-box">
               <img
-                src="/cable-omri.png"
-                alt="Cargador OMRI 3-en-1"
+                src="/omripower.jpg?v=2"
+                alt="Omri Power cargando un teléfono y audífonos"
                 className="showcase-img"
               />
             </div>
@@ -21,10 +22,10 @@ export default function ShowcaseSection() {
               <p className="showcase-desc">
                 Diseño minimalista y ultracompacto para alimentar todo tu ecosistema de dispositivos a la máxima velocidad sin cables.
               </p>
-              <a href="#omri-charger" className="showcase-link">
+              <Link to="/omri/cargadores" className="showcase-link">
                 <span>DESCUBRIR OMRI CHARGER</span>
                 <span className="omri-bar"></span>
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -32,8 +33,8 @@ export default function ShowcaseSection() {
           <div className="showcase-card showcase-card-middle">
             <div className="showcase-img-box showcase-img-box-square">
               <img
-                src="/GA-B2100BEG-1A_square.jpg.avif"
-                alt="Reloj Casio G-SHOCK GA-B2100"
+                src="/GA-010-1A_wrist.jpg.avif"
+                alt="Casio G-SHOCK GA-010 en la muñeca"
                 className="showcase-img"
               />
             </div>
@@ -44,10 +45,10 @@ export default function ShowcaseSection() {
               <p className="showcase-desc">
                 Estructura de carbono de alta durabilidad con el icónico diseño octogonal y precisión inigualable.
               </p>
-              <a href="#casio-gshock" className="showcase-link">
+              <Link to="/casio/g-shock" className="showcase-link">
                 <span>EXPLORAR CASIO G-SHOCK</span>
                 <span className="omri-bar"></span>
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -65,10 +66,10 @@ export default function ShowcaseSection() {
               <p className="showcase-desc">
                 Monitoreo de salud continuo, pantalla AMOLED ultra brillante y más de 60 modos deportivos para tu día a día.
               </p>
-              <a href="#cubitt-vivapro2" className="showcase-link">
+              <Link to="/cubitt/smartwatches" className="showcase-link">
                 <span>CONOCER VIVA PRO 2</span>
                 <span className="omri-bar"></span>
-              </a>
+              </Link>
             </div>
           </div>
         </SnapCarousel>

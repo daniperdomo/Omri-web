@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ArrowLeft, 
-  Heart, 
+  MessageCircle, 
   Package, 
   ShieldCheck, 
   RotateCcw, 
@@ -10,18 +10,56 @@ import {
   SlidersHorizontal,
   ZoomIn
 } from 'lucide-react';
+import { useSiteSettings } from '../lib/catalog';
+import { catalogPath, goBack, productPath } from '../lib/router';
+import { applyMeta, formatUsd, productMeta } from '../lib/seo';
+
 // Formats price: "$207.00 USD" or formatted string
 function formatPrice(product) {
   if (product.priceFormatted) return product.priceFormatted;
   return `$${product.price}.00 USD`;
 }
 
-export default function ProductDetailPage({ product, onBack }) {
-  const [selectedColor, setSelectedColor] = useState(
-    product.colors && product.colors.length > 0 ? product.colors[0] : null
-  );
+function colorFromLocation(product) {
+  const id = new URLSearchParams(window.location.search).get('color');
+  return product.colors?.find((color) => color.id === id) || product.colors?.[0] || null;
+}
+
+function whatsappOrderUrl(number, { product, color, sku, quantity }) {
+  const lines = [
+    product.inStock
+      ? 'Hola, quiero pedir este producto:'
+      : 'Hola, quiero saber cuándo estará disponible este producto:',
+    `• Producto: ${product.title}`,
+    color && `• Color: ${color.name}`,
+    sku && `• SKU: ${sku}`,
+    product.inStock && `• Cantidad: ${quantity}`,
+    product.inStock &&
+      (quantity > 1
+        ? `• Precio: ${formatUsd(product.price)} c/u (total ${formatUsd(product.price * quantity)})`
+        : `• Precio: ${formatUsd(product.price)}`),
+    window.location.href,
+  ].filter(Boolean);
+  return `https://wa.me/${number}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export default function ProductDetailPage({ product }) {
+  const [selectedColor, setSelectedColor] = useState(() => colorFromLocation(product));
   const [quantity, setQuantity] = useState(1);
-  const [saved, setSaved] = useState(false);
+  const settings = useSiteSettings();
+  const whatsappNumber = (settings.data?.whatsapp_number || '').replace(/\D/g, '');
+
+  useEffect(() => {
+    applyMeta(
+      productMeta({
+        title: product.title,
+        brandName: product.brandName,
+        price: product.price,
+        description: product.description,
+        image: product.image,
+      }),
+    );
+  }, [product]);
 
   // Accordion collapsibles state
   const [isFeaturesOpen, setIsFeaturesOpen] = useState(false);
@@ -44,13 +82,17 @@ export default function ProductDetailPage({ product, onBack }) {
 
   useEffect(() => {
     setSelectedThumbId(null);
-    setSelectedColor(product.colors && product.colors.length > 0 ? product.colors[0] : null);
+    setSelectedColor(colorFromLocation(product));
     setQuantity(1);
   }, [product]);
 
   const handleColorSelect = (color) => {
     setSelectedColor(color);
     setSelectedThumbId(null);
+    const url = productPath(product, color);
+    if (url !== window.location.pathname + window.location.search) {
+      window.history.replaceState(window.history.state, '', url);
+    }
   };
 
   const handleThumbnailClick = (thumb) => {
@@ -64,8 +106,11 @@ export default function ProductDetailPage({ product, onBack }) {
     .map((p) => p.trim())
     .filter(Boolean);
 
-  const rawPriceNumber = typeof product.price === 'number' ? product.price : parseFloat(product.price || '207');
-  const totalPriceFormatted = `$${(rawPriceNumber * quantity).toFixed(2)}`;
+  const totalPriceFormatted = `$${(product.price * quantity).toFixed(2)}`;
+  const orderUrl = whatsappNumber
+    ? whatsappOrderUrl(whatsappNumber, { product, color: selectedColor, sku: currentVariant?.sku, quantity })
+    : null;
+  const orderLabel = product.inStock ? `Pedir por WhatsApp | ${totalPriceFormatted}` : 'Consultar disponibilidad';
 
   return (
     <main className="pdp-page-wrapper">
@@ -75,7 +120,7 @@ export default function ProductDetailPage({ product, onBack }) {
         <button 
           type="button" 
           className="pdp-back-btn" 
-          onClick={onBack} 
+          onClick={() => goBack(catalogPath(product.brand, product.categorySlug))} 
           aria-label="Volver al catálogo"
         >
           <ArrowLeft size={16} strokeWidth={2} />
@@ -167,7 +212,10 @@ export default function ProductDetailPage({ product, onBack }) {
                 </div>
               )}
 
+              {!product.inStock && <p className="pdp-stock-note">Agotado por ahora</p>}
+
               {/* Quantity Selector */}
+              {product.inStock && (
               <div className="pdp-quantity-section">
                 <p className="pdp-section-label">Cantidad:</p>
                 <div className="pdp-quantity-control">
@@ -190,27 +238,24 @@ export default function ProductDetailPage({ product, onBack }) {
                   </button>
                 </div>
               </div>
+              )}
 
-              {/* Main CTA Button: Navy Blue / Dark Full Width with Price */}
+              {/* Orders are closed through WhatsApp until the online store exists */}
               <div className="pdp-cta-group">
-                <button
-                  type="button"
-                  className="pdp-btn-primary"
-                  disabled={!product.inStock}
-                >
-                  {product.inStock 
-                    ? `Añadir al carrito | ${totalPriceFormatted}` 
-                    : 'Agotado'}
-                </button>
-                <button
-                  type="button"
-                  className={`pdp-btn-secondary ${saved ? 'saved' : ''}`}
-                  onClick={() => setSaved(!saved)}
-                  aria-label="Guardar en favoritos"
-                >
-                  <Heart size={16} strokeWidth={1.5} className={saved ? 'heart-filled' : ''} />
-                  <span>{saved ? 'Guardado en favoritos' : 'Guardar en favoritos'}</span>
-                </button>
+                {orderUrl ? (
+                  <a className="pdp-btn-primary" href={orderUrl} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle size={18} strokeWidth={2} />
+                    <span>{orderLabel}</span>
+                  </a>
+                ) : (
+                  <button type="button" className="pdp-btn-primary" disabled>
+                    <MessageCircle size={18} strokeWidth={2} />
+                    <span>{settings.status === 'loading' ? 'Cargando…' : orderLabel}</span>
+                  </button>
+                )}
+                <p className="pdp-cta-note">
+                  Te atendemos por WhatsApp para confirmar disponibilidad, forma de pago y envío.
+                </p>
               </div>
 
               {/* Editorial Description Text (paragraphs separated by a blank line) */}

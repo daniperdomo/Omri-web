@@ -16,15 +16,15 @@ const DROPS = [
   },
   {
     id: 3,
-    title: 'Omri Buds Pro 2',
-    image: '/drop3_earbuds.png',
-    url: '#drop-buds'
+    title: 'Cubitt Hero',
+    image: '/CTHR-1-3.webp',
+    url: '#drop-cubitt-hero'
   },
   {
     id: 4,
-    title: 'Omri Soundbeam Max',
-    image: '/drop4_speaker.png',
-    url: '#drop-speaker'
+    title: 'Reloj G-shock correa de Resina GA-B2100BEG-1A',
+    image: '/GA-B2100BEG-1A_square.jpg.avif',
+    url: '#drop-ga-b2100'
   }
 ];
 

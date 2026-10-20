@@ -1,18 +1,47 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ShoppingBag, User, ChevronUp, ChevronDown, ChevronRight, ChevronLeft, Watch, Grid, Layers, Shield, X } from 'lucide-react';
+import { Search, User, ChevronUp, ChevronDown, ChevronRight, ChevronLeft, X } from 'lucide-react';
+import { useCatalog } from '../lib/catalog';
+import { Link, catalogPath, navigate, productPath } from '../lib/router';
+import SearchOverlay from './SearchOverlay';
 
-export default function Navbar({ 
-  cartCount = 2, 
-  currentView = 'home', 
-  activeBrand = null, 
-  onSelectBrand, 
-  onNavigateHome 
-}) {
+const BRANDS = [
+  { name: 'Casio', slug: 'casio' },
+  { name: 'Cubitt', slug: 'cubitt' },
+  { name: 'Omri', slug: 'omri' },
+];
+
+function casioMenuFromCatalog(brand) {
+  if (!brand) return null;
+  const categories = brand.subcategories.filter((name) => name !== 'Todos');
+  const products = {};
+  for (const name of categories) {
+    products[name] = brand.products
+      .filter((product) => product.category === name)
+      .slice(0, 4)
+      .map((product) => ({
+        id: product.id,
+        title: product.title,
+        sub: product.subTitle || '',
+        price: product.priceFormatted,
+        badge: product.badge,
+        image: product.image,
+        product,
+      }));
+  }
+  return { type: 'live-categories', brand: 'casio', categories, products };
+}
+
+export default function Navbar({ activeBrand = null }) {
+  const catalog = useCatalog();
+  const casioBrand = catalog.status === 'ready' ? catalog.data.brands.casio : null;
+  const casioMenu = useMemo(() => casioMenuFromCatalog(casioBrand), [casioBrand]);
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
-  const [activeSubCategory, setActiveSubCategory] = useState('G-SHOCK');
+  const [activeSubCategory, setActiveSubCategory] = useState(null);
   const [expandedGroups, setExpandedGroups] = useState({ Relojes: true, 'Línea Blanca & Hogar': true });
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // Mobile menu state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -24,62 +53,64 @@ export default function Navbar({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Lock body scroll when mobile menu is open
   useEffect(() => {
-    document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';
+    if (!mobileMenuOpen) return undefined;
+    document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = ''; };
   }, [mobileMenuOpen]);
 
   const handleMenuHover = (menuName) => {
     setActiveMenu(menuName);
-    if (menuName === 'Casio') setActiveSubCategory('G-SHOCK');
-    else if (menuName === 'Omri') setActiveSubCategory('Cargador 25W');
+    if (menuName === 'Casio') {
+      const first = casioMenu?.categories[0] ?? null;
+      setActiveSubCategory((current) => (
+        current && casioMenu?.categories.includes(current) ? current : first
+      ));
+    } else if (menuName === 'Omri') {
+      setActiveSubCategory('Cargador 25W');
+    }
   };
+
+  useEffect(() => {
+    if (activeMenu !== 'Casio' || !casioMenu?.categories.length) return;
+    if (!casioMenu.categories.includes(activeSubCategory)) {
+      setActiveSubCategory(casioMenu.categories[0]);
+    }
+  }, [activeMenu, casioMenu, activeSubCategory]);
 
   const closeMobileMenu = () => {
     setMobileMenuOpen(false);
     setMobileSubMenu(null);
   };
 
-  const primaryCategories = [
-    { name: 'Casio', href: '#casio' },
-    { name: 'Cubitt', href: '#cubitt' },
-    { name: 'Omri', href: '#omri' }
-  ];
+  const closeAllMenus = () => {
+    setActiveMenu(null);
+    closeMobileMenu();
+  };
+
+  const openSearch = () => {
+    closeAllMenus();
+    setSearchOpen(true);
+  };
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
+  const openBrand = (slug, categoryName) => {
+    setActiveMenu(null);
+    closeMobileMenu();
+    const brand = catalog.status === 'ready' ? catalog.data.brands[slug] : null;
+    const category = categoryName && categoryName !== 'Todos'
+      ? brand?.categories.find((item) => item.name.toLowerCase() === categoryName.toLowerCase())
+      : null;
+    navigate(catalogPath(slug, category?.slug));
+  };
 
   const secondaryCategories = [
-    { name: 'Explorar', href: '#explorar' },
-    { name: 'Ayuda', href: '#ayuda' },
-    { name: 'Community', href: '#community' }
+    { name: 'Explorar', to: '/mapa-del-sitio' },
+    { name: 'Nosotros', href: '#nosotros' },
   ];
 
   const megaMenuData = {
-    Casio: {
-      type: 'tree-sidebar',
-      tree: [{ group: 'Relojes', items: ['G-SHOCK', 'Para caballeros', 'Para damas'] }],
-      products: {
-        'G-SHOCK': [
-          { id: 'c1', title: 'G-SHOCK GA-2100 Octagon', sub: 'Carbon Core Guard 20BAR', price: '$129', badge: 'MÁS VENDIDO', image: '/casio_ga2100.png' },
-          { id: 'c2', title: 'G-SHOCK DW-5600 Solar', sub: 'Square Classic Tough Solar', price: '$110', badge: 'SOLAR', image: '/casio_ga2100.png' },
-          { id: 'c3', title: 'G-SHOCK Mudmaster Tactical', sub: 'Triple Sensor Outdoor GPS', price: '$340', badge: 'OUTDOOR', image: '/casio_ga2100.png' },
-          { id: 'c4', title: 'Edifice Steel Chronograph', sub: 'Cronógrafo Cristal Zafiro', price: '$185', badge: 'ACERO', image: '/casio_edifice.png' },
-          { id: 'c5', title: 'Casio Vintage Gold Edition', sub: 'Retro Iluminador LED Gold', price: '$75', badge: 'ICONIC', image: '/casio_vintage.png' }
-        ],
-        'Para caballeros': [
-          { id: 'c4', title: 'Edifice Steel Chronograph', sub: 'Cronógrafo Cristal Zafiro', price: '$185', badge: 'ACERO', image: '/casio_edifice.png' },
-          { id: 'c1', title: 'G-SHOCK GA-2100 Octagon', sub: 'Carbon Core Guard 20BAR', price: '$129', badge: 'MÁS VENDIDO', image: '/casio_ga2100.png' },
-        ],
-        'Para damas': [
-          { id: 'c5', title: 'Casio Vintage Gold Edition', sub: 'Retro Iluminador LED Gold', price: '$75', badge: 'ICONIC', image: '/casio_vintage.png' },
-          { id: 'c6', title: 'Baby-G Pastel Pink Edition', sub: 'Resistencia a Impactos 100M', price: '$99', badge: 'PASTEL', image: '/casio_vintage.png' },
-        ]
-      },
-      actions: [
-        { label: 'Accesorios Casio', icon: Watch },
-        { label: 'Ver todos los Relojes', icon: Grid },
-        { label: 'Comparar modelos', icon: Layers }
-      ]
-    },
+    Casio: casioMenu,
     Cubitt: {
       type: 'multi-column-grid',
       columns: [
@@ -112,12 +143,7 @@ export default function Navbar({
         'Almizcle Blanco': [{ id: 'om-d1', title: 'Difusor Cerámico Almizcle Blanco', sub: 'Aromaterapia Ultrasónica 300ml', price: '$45', badge: 'ESENCIAL', image: '/omri_diffuser.png' }],
         'Rose and Oud': [{ id: 'om-d2', title: 'Difusor Luxury Rose & Oud', sub: 'Edición Premium Aceite Orgánico', price: '$52', badge: 'LUXURY', image: '/omri_diffuser.png' }],
         'Cedro y Pachulí': [{ id: 'om-d3', title: 'Difusor Botánico Cedro & Pachulí', sub: 'Aroma Relajante de Interiores', price: '$48', badge: 'BOTÁNICO', image: '/omri_diffuser.png' }]
-      },
-      actions: [
-        { label: 'Garantía Oficial Omri', icon: Shield },
-        { label: 'Ver todos los productos', icon: Grid },
-        { label: 'Soporte Técnico', icon: Watch }
-      ]
+      }
     }
   };
 
@@ -125,10 +151,12 @@ export default function Navbar({
     setExpandedGroups(prev => ({ ...prev, [groupName]: !prev[groupName] }));
   };
 
-  // Build flat submenu items for mobile
   const getMobileSubItems = (brandName) => {
     const data = megaMenuData[brandName];
     if (!data) return [];
+    if (data.type === 'live-categories') {
+      return data.categories.map((name) => ({ label: name }));
+    }
     if (data.type === 'tree-sidebar') {
       return data.tree.flatMap(g => g.items.map(item => ({ label: item, category: g.group })));
     }
@@ -141,56 +169,37 @@ export default function Navbar({
   };
 
   const currentMegaMenu = activeMenu ? megaMenuData[activeMenu] : null;
+  const mobileBrand = BRANDS.find((brand) => brand.name === mobileSubMenu);
 
-  /* ─────────────────────────────────────────────
-     RENDER
-  ───────────────────────────────────────────── */
   const navbar = (
     <header
       className={`navbar-wrapper ${isScrolled ? 'scrolled' : ''}`}
       onMouseLeave={() => setActiveMenu(null)}
     >
-      {/* ── Top Bar ── */}
       <div className="navbar-container">
-
-        {/* Logo */}
         <div className="navbar-left-group">
-          <a
-            href="#home"
-            className="navbar-logo-link"
-            aria-label="Omri Inicio"
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveMenu(null);
-              closeMobileMenu();
-              onNavigateHome && onNavigateHome();
-            }}
-          >
+          <Link to="/" className="navbar-logo-link" aria-label="Omri Inicio" onClick={closeAllMenus}>
             <img src="/isotipo-negro-omri.png" alt="Omri" className="omri-isotipo-img" />
-          </a>
+          </Link>
 
-          {/* Primary nav — desktop only */}
           <nav className="nav-full-height nav-desktop" aria-label="Categorías principales">
             <ul className="nav-menu">
-              {primaryCategories.map((cat, idx) => {
-                const isBrandActive = currentView === 'catalog' && activeBrand?.toLowerCase() === cat.name.toLowerCase();
+              {BRANDS.map((brand) => {
+                const isBrandActive = activeBrand === brand.slug;
                 return (
                   <li
-                    key={idx}
-                    className={`nav-item ${activeMenu === cat.name || isBrandActive ? 'active' : ''}`}
-                    onMouseEnter={() => handleMenuHover(cat.name)}
+                    key={brand.slug}
+                    className={`nav-item ${activeMenu === brand.name || isBrandActive ? 'active' : ''}`}
+                    onMouseEnter={() => handleMenuHover(brand.name)}
                   >
-                    <a
-                      href={cat.href}
+                    <button
+                      type="button"
                       className={`nav-link ${isBrandActive ? 'brand-selected' : ''}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setActiveMenu(null);
-                        onSelectBrand && onSelectBrand(cat.name.toLowerCase(), 'Todos');
-                      }}
+                      onClick={(event) => event.preventDefault()}
+                      onFocus={() => handleMenuHover(brand.name)}
                     >
-                      {cat.name}
-                    </a>
+                      {brand.name}
+                    </button>
                   </li>
                 );
               })}
@@ -198,31 +207,32 @@ export default function Navbar({
           </nav>
         </div>
 
-        {/* Right: secondary nav (desktop) + action icons */}
         <div className="navbar-right-group">
           <nav className="nav-full-height nav-desktop" aria-label="Enlaces informativos">
             <ul className="nav-menu">
-              {secondaryCategories.map((cat, idx) => (
-                <li key={idx} className="nav-item" onMouseEnter={() => setActiveMenu(null)}>
-                  <a href={cat.href} className="nav-link secondary">{cat.name}</a>
+              {secondaryCategories.map((cat) => (
+                <li key={cat.name} className="nav-item" onMouseEnter={() => setActiveMenu(null)}>
+                  {cat.to ? (
+                    <Link to={cat.to} className="nav-link secondary" onClick={() => setActiveMenu(null)}>
+                      {cat.name}
+                    </Link>
+                  ) : (
+                    <a href={cat.href} className="nav-link secondary">{cat.name}</a>
+                  )}
                 </li>
               ))}
             </ul>
           </nav>
 
           <div className="nav-actions">
-            <button className="icon-btn" aria-label="Buscar productos">
+            <button type="button" className="icon-btn" aria-label="Buscar productos" onClick={openSearch}>
               <Search size={21} />
             </button>
-            <button className="icon-btn nav-desktop" aria-label="Cuenta de usuario">
+            <button type="button" className="icon-btn nav-desktop" aria-label="Cuenta de usuario">
               <User size={21} />
             </button>
-            <button className="icon-btn" aria-label="Carrito de compras" style={{ position: 'relative' }}>
-              <ShoppingBag size={21} />
-              {cartCount > 0 && <span className="badge-cart">{cartCount}</span>}
-            </button>
-            {/* Hamburger — mobile only */}
             <button
+              type="button"
               className="icon-btn nav-mobile-only"
               aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
               onClick={() => { setMobileMenuOpen(!mobileMenuOpen); setMobileSubMenu(null); }}
@@ -240,10 +250,49 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* ── Desktop Mega Menu ── */}
       {currentMegaMenu && (
         <div className="mega-menu-overlay" onMouseEnter={() => setActiveMenu(activeMenu)}>
           <div className="mega-menu-container">
+            {currentMegaMenu.type === 'live-categories' && (
+              <>
+                <div className="mega-menu-sidebar">
+                  <ul className="tree-sub-list">
+                    {currentMegaMenu.categories.map((name) => (
+                      <li key={name}>
+                        <button
+                          type="button"
+                          className={`tree-sub-item ${activeSubCategory === name ? 'active' : ''}`}
+                          onClick={() => openBrand(currentMegaMenu.brand, name)}
+                          onMouseEnter={() => setActiveSubCategory(name)}
+                        >{name}</button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="mega-menu-content">
+                  <div className="mega-product-grid">
+                    {(currentMegaMenu.products[activeSubCategory] || []).map((prod) => (
+                      <Link
+                        key={prod.id}
+                        to={productPath(prod.product)}
+                        className="mega-product-card"
+                        onClick={() => setActiveMenu(null)}
+                      >
+                        <div className="card-img-wrapper">
+                          {prod.image && <img src={prod.image} alt={prod.title} className="card-product-img" />}
+                        </div>
+                        <div className="card-details">
+                          {prod.badge && <div className="card-badge-row"><span className="card-badge">{prod.badge}</span></div>}
+                          <h4 className="card-title">{prod.title}</h4>
+                          {prod.sub && <p className="card-subtitle">{prod.sub}</p>}
+                          <p className="card-price">{prod.price}</p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
             {currentMegaMenu.type === 'tree-sidebar' && (
               <>
                 <div className="mega-menu-sidebar">
@@ -251,7 +300,7 @@ export default function Navbar({
                     const isGroupExpanded = expandedGroups[groupObj.group] !== false;
                     return (
                       <div key={gIdx} className="tree-group">
-                        <button className="tree-group-header" onClick={() => toggleGroup(groupObj.group)}>
+                        <button type="button" className="tree-group-header" onClick={() => toggleGroup(groupObj.group)}>
                           <span>{groupObj.group}</span>
                           {isGroupExpanded ? <ChevronUp size={16} className="chevron-accent" /> : <ChevronDown size={16} />}
                         </button>
@@ -260,8 +309,9 @@ export default function Navbar({
                             {groupObj.items.map((subName, sIdx) => (
                               <li key={sIdx}>
                                 <button
+                                  type="button"
                                   className={`tree-sub-item ${activeSubCategory === subName ? 'active' : ''}`}
-                                  onClick={() => { setActiveSubCategory(subName); setActiveMenu(null); onSelectBrand && onSelectBrand(activeMenu.toLowerCase(), subName); }}
+                                  onClick={() => openBrand('omri', groupObj.group)}
                                   onMouseEnter={() => setActiveSubCategory(subName)}
                                 >{subName}</button>
                               </li>
@@ -275,7 +325,7 @@ export default function Navbar({
                 <div className="mega-menu-content">
                   <div className="mega-product-grid">
                     {(currentMegaMenu.products[activeSubCategory] || currentMegaMenu.products[Object.keys(currentMegaMenu.products)[0]] || []).map((prod) => (
-                      <a key={prod.id} href={`#product-${prod.id}`} className="mega-product-card">
+                      <a key={prod.id} href="/omri" className="mega-product-card" onClick={(event) => { event.preventDefault(); openBrand('omri', currentMegaMenu.tree.find((group) => group.items.includes(activeSubCategory))?.group); }}>
                         <div className="card-img-wrapper"><img src={prod.image} alt={prod.title} className="card-product-img" /></div>
                         <div className="card-details">
                           <div className="card-badge-row"><span className="card-badge">{prod.badge}</span></div>
@@ -285,12 +335,6 @@ export default function Navbar({
                         </div>
                       </a>
                     ))}
-                  </div>
-                  <div className="mega-actions-bar">
-                    {currentMegaMenu.actions.map((act, aIdx) => {
-                      const IconComp = act.icon;
-                      return <button key={aIdx} className="action-pill-btn"><IconComp size={15} /><span>{act.label}</span></button>;
-                    })}
                   </div>
                 </div>
               </>
@@ -306,7 +350,7 @@ export default function Navbar({
                           <ul className="column-link-list">
                             {group.items.map((item, itemIdx) => (
                               <li key={itemIdx}>
-                                <a href={`#${item.name.toLowerCase().replace(/\s+/g, '-')}`} className="column-link" onClick={(e) => { e.preventDefault(); setActiveMenu(null); onSelectBrand && onSelectBrand('cubitt', group.title); }}>
+                                <a href="/cubitt" className="column-link" onClick={(event) => { event.preventDefault(); openBrand('cubitt', group.title); }}>
                                   <span>{item.name}</span>
                                   {item.badge && <span className="inline-tag">{item.badge}</span>}
                                 </a>
@@ -320,13 +364,13 @@ export default function Navbar({
                 </div>
                 <div className="featured-showcase-panel">
                   <div className="featured-header">
-                    <a href="#cubitt-novedades" className="featured-header-title">
+                    <a href="/cubitt/smartwatches" className="featured-header-title" onClick={(event) => { event.preventDefault(); openBrand('cubitt', 'Smartwatches'); }}>
                       <span>{currentMegaMenu.featured.title}</span><ChevronRight size={16} />
                     </a>
                   </div>
                   <div className="featured-2x2-grid">
                     {currentMegaMenu.featured.products.map((prod) => (
-                      <a key={prod.id} href={`#product-${prod.id}`} className="featured-product-card">
+                      <a key={prod.id} href="/cubitt/smartwatches" className="featured-product-card" onClick={(event) => { event.preventDefault(); openBrand('cubitt', 'Smartwatches'); }}>
                         <div className="featured-card-img-wrapper"><img src={prod.image} alt={prod.title} className="featured-card-img" /></div>
                         <div className="featured-card-info">
                           <span className="card-badge">{prod.badge}</span>
@@ -346,7 +390,6 @@ export default function Navbar({
     </header>
   );
 
-  /* Mobile overlay via Portal — rendered outside the sticky header */
   const mobileOverlay = createPortal(
     <>
       <div
@@ -363,28 +406,30 @@ export default function Navbar({
           {!mobileSubMenu ? (
             <>
               <nav className="mob-menu__nav" aria-label="Navegación principal">
-                {primaryCategories.map((cat, idx) => {
-                  const isBrandActive = currentView === 'catalog' && activeBrand?.toLowerCase() === cat.name.toLowerCase();
-                  return (
-                    <div
-                      key={idx}
-                      className={`mob-menu__item ${isBrandActive ? 'mob-menu__item--active' : ''}`}
-                      onClick={() => setMobileSubMenu(cat.name)}
-                      role="button"
-                      tabIndex={0}
-                    >
-                      <span>{cat.name}</span>
-                      <ChevronRight size={20} className="mob-menu__chevron" strokeWidth={1.6} />
-                    </div>
-                  );
-                })}
+                {BRANDS.map((brand) => (
+                  <button
+                    key={brand.slug}
+                    type="button"
+                    className={`mob-menu__item mob-menu__item--button ${activeBrand === brand.slug ? 'mob-menu__item--active' : ''}`}
+                    onClick={() => setMobileSubMenu(brand.name)}
+                  >
+                    <span>{brand.name}</span>
+                    <ChevronRight size={20} className="mob-menu__chevron" strokeWidth={1.6} />
+                  </button>
+                ))}
               </nav>
 
               <nav className="mob-menu__secondary" aria-label="Navegación secundaria">
-                {secondaryCategories.map((cat, idx) => (
-                  <a key={idx} href={cat.href} className="mob-menu__secondary-link" onClick={closeMobileMenu}>
-                    {cat.name}
-                  </a>
+                {secondaryCategories.map((cat) => (
+                  cat.to ? (
+                    <Link key={cat.name} to={cat.to} className="mob-menu__secondary-link" onClick={closeMobileMenu}>
+                      {cat.name}
+                    </Link>
+                  ) : (
+                    <a key={cat.name} href={cat.href} className="mob-menu__secondary-link" onClick={closeMobileMenu}>
+                      {cat.name}
+                    </a>
+                  )
                 ))}
               </nav>
 
@@ -399,15 +444,10 @@ export default function Navbar({
               </div>
 
               <nav className="mob-menu__utility" aria-label="Utilidades">
-                <a href="#ayuda" className="mob-menu__utility-link" onClick={closeMobileMenu}>
-                  <span className="mob-menu__utility-icon" aria-hidden="true">?</span>
-                  Ayuda
-                </a>
-                <a href="#carrito" className="mob-menu__utility-link" onClick={closeMobileMenu}>
-                  <ShoppingBag size={18} strokeWidth={1.6} />
-                  Bolsa de compra
-                  {cartCount > 0 && <span className="mob-menu__utility-badge">{cartCount}</span>}
-                </a>
+                <button type="button" className="mob-menu__utility-link mob-menu__utility-link--button" onClick={openSearch}>
+                  <Search size={18} strokeWidth={1.6} />
+                  Buscar productos
+                </button>
               </nav>
             </>
           ) : (
@@ -417,30 +457,20 @@ export default function Navbar({
                 <span>Menú</span>
               </button>
 
-              <div
-                className="mob-menu__item mob-menu__item--view-all"
-                onClick={() => { onSelectBrand && onSelectBrand(mobileSubMenu.toLowerCase(), 'Todos'); closeMobileMenu(); }}
-                role="button"
-                tabIndex={0}
-              >
-                Ver todo {mobileSubMenu}
-              </div>
-
               <nav aria-label={`Categorías de ${mobileSubMenu}`}>
                 {getMobileSubItems(mobileSubMenu).map((item, idx) => (
-                  <div
+                  <button
                     key={idx}
-                    className="mob-menu__sub-item"
-                    onClick={() => { onSelectBrand && onSelectBrand(mobileSubMenu.toLowerCase(), item.label); closeMobileMenu(); }}
-                    role="button"
-                    tabIndex={0}
+                    type="button"
+                    className="mob-menu__sub-item mob-menu__item--button"
+                    onClick={() => openBrand(mobileBrand.slug, item.category || item.label)}
                   >
                     <div className="mob-menu__sub-item-text">
-                      <span className="mob-menu__sub-category">{item.category}</span>
+                      {item.category && <span className="mob-menu__sub-category">{item.category}</span>}
                       <span className="mob-menu__sub-label">{item.label}</span>
                     </div>
                     {item.badge && <span className="mob-menu__sub-badge">{item.badge}</span>}
-                  </div>
+                  </button>
                 ))}
               </nav>
             </>
@@ -459,7 +489,7 @@ export default function Navbar({
     <>
       {navbar}
       {mobileOverlay}
+      {searchOpen && <SearchOverlay onClose={closeSearch} />}
     </>
   );
 }
-

@@ -1,7 +1,9 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { ChevronDown, ChevronUp, ArrowRight, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from './ProductCard';
 import { useCatalog } from '../lib/catalog';
+import { Link, catalogPath, navigate } from '../lib/router';
+import { applyMeta, catalogMeta } from '../lib/seo';
 
 // Reusable accordion filter section for the drawer
 function FilterSection({ title, isOpen, onToggle, children }) {
@@ -24,6 +26,25 @@ function FilterSection({ title, isOpen, onToggle, children }) {
       <div className="filter-divider" />
     </div>
   );
+}
+
+const priceRanges = [
+  { id: 'all', label: 'Todos los precios' },
+  { id: 'under-100', label: 'Menos de $100', min: 0, max: 100 },
+  { id: '100-200', label: '$100 – $200', min: 100, max: 200 },
+  { id: 'over-200', label: 'Más de $200', min: 200, max: 9999 },
+];
+
+// Cubitt shows one card per color. The other brands stay one card per product.
+function catalogCards(products, brandKey) {
+  if (brandKey !== 'cubitt') {
+    return products.map((product) => ({ key: product.id, product, color: null }));
+  }
+  return products.flatMap((product) => {
+    const colors = product.colors ?? [];
+    if (colors.length === 0) return [{ key: product.id, product, color: null }];
+    return colors.map((color) => ({ key: `${product.id}-${color.id}`, product, color }));
+  });
 }
 
 export function CatalogStatus({ title, description, action }) {
@@ -58,23 +79,44 @@ export default function CatalogPage(props) {
 
   const brandData = catalog.data.brands[brandKey];
   if (!brandData) {
-    return <CatalogStatus title="Marca no disponible" description="Esta marca no tiene productos publicados por ahora." />;
+    return (
+      <CatalogStatus
+        title="No encontramos esta página"
+        description="Puede que el enlace esté mal escrito o que la marca ya no esté disponible."
+        action={
+          <Link to="/" className="empty-reset-btn">
+            Ir al inicio
+          </Link>
+        }
+      />
+    );
   }
 
-  return <CatalogView {...props} brandKey={brandKey} brandData={brandData} />;
+  return <CatalogView brandKey={brandKey} brandData={brandData} categorySlug={props.categorySlug} />;
 }
 
-function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigateHome, onSelectProduct }) {
+function CatalogView({ brandKey, brandData, categorySlug }) {
 
   // Drawer modal state
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
-  // Filter States
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory || 'Todos');
+  // The category lives in the URL (/casio/g-shock) so it can be shared
+  const currentCategory = categorySlug
+    ? brandData.categories.find((c) => c.slug.toLowerCase() === categorySlug) || null
+    : null;
+  const selectedCategory = currentCategory?.name ?? null;
+  const setSelectedCategory = useCallback(
+    (name) => {
+      const category = brandData.categories.find((c) => c.name === name);
+      navigate(catalogPath(brandKey, category?.slug), { replace: true });
+    },
+    [brandData, brandKey],
+  );
 
   useEffect(() => {
-    setSelectedCategory(initialCategory || 'Todos');
-  }, [initialCategory]);
+    if (categorySlug && !currentCategory) navigate(catalogPath(brandKey), { replace: true });
+  }, [brandKey, categorySlug, currentCategory]);
+
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [selectedPriceRange, setSelectedPriceRange] = useState('all');
   const [sortBy, setSortBy] = useState('featured');
@@ -82,7 +124,7 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
   // Drawer Accordion open states
   const [sortOpen, setSortOpen] = useState(true); // Open by default matching reference
   const [availOpen, setAvailOpen] = useState(false);
-  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(!categorySlug);
   const [priceOpen, setPriceOpen] = useState(false);
 
   // Lock body scroll and handle Escape key when drawer is open
@@ -102,21 +144,11 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
     };
   }, [isFilterDrawerOpen]);
 
-  // Price brackets
-  const priceRanges = [
-    { id: 'all', label: 'Todos los precios' },
-    { id: 'under-100', label: 'Menos de $100', min: 0, max: 100 },
-    { id: '100-200', label: '$100 – $200', min: 100, max: 200 },
-    { id: 'over-200', label: 'Más de $200', min: 200, max: 9999 },
-  ];
-
   // Filtering and Sorting logic
   const filteredProducts = useMemo(() => {
-    let list = [...brandData.products];
+    if (!currentCategory) return [];
 
-    if (selectedCategory && selectedCategory !== 'Todos') {
-      list = list.filter(p => p.category.toLowerCase() === selectedCategory.toLowerCase());
-    }
+    let list = brandData.products.filter((product) => product.categorySlug === currentCategory.slug);
     if (onlyInStock) {
       list = list.filter(p => p.inStock);
     }
@@ -129,7 +161,7 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
     else if (sortBy === 'name-asc') list.sort((a, b) => a.title.localeCompare(b.title));
 
     return list;
-  }, [brandData, selectedCategory, onlyInStock, selectedPriceRange, sortBy]);
+  }, [brandData, currentCategory, onlyInStock, selectedPriceRange, sortBy]);
 
   const resetFilters = () => {
     setSelectedCategory('Todos');
@@ -141,7 +173,7 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
   // Active filters count
   const activeFiltersCount = useMemo(() => {
     let count = 0;
-    if (selectedCategory && selectedCategory !== 'Todos') count++;
+    if (selectedCategory) count++;
     if (onlyInStock) count++;
     if (selectedPriceRange !== 'all') count++;
     if (sortBy !== 'featured') count++;
@@ -153,7 +185,7 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
   // Removable applied filter chips
   const appliedFilters = useMemo(() => {
     const chips = [];
-    if (selectedCategory && selectedCategory !== 'Todos') {
+    if (selectedCategory) {
       chips.push({
         id: 'category',
         label: selectedCategory,
@@ -188,11 +220,14 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
       });
     }
     return chips;
-  }, [selectedCategory, onlyInStock, selectedPriceRange, sortBy, priceRanges]);
+  }, [selectedCategory, onlyInStock, selectedPriceRange, sortBy, setSelectedCategory]);
 
   // Stock counts
-  const inStockCount = brandData.products.filter(p => p.inStock).length;
-  const outOfStockCount = brandData.products.filter(p => !p.inStock).length;
+  const categoryProducts = currentCategory
+    ? brandData.products.filter((product) => product.categorySlug === currentCategory.slug)
+    : brandData.products;
+  const inStockCount = categoryProducts.filter(p => p.inStock).length;
+  const outOfStockCount = categoryProducts.filter(p => !p.inStock).length;
 
   // Helper for capitalizing the first letter of each word
   const toTitleCase = (str) => {
@@ -205,7 +240,7 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
 
   // Editorial Title & Description matching requested layout
   const headerTitle = useMemo(() => {
-    if (selectedCategory && selectedCategory !== 'Todos') {
+    if (selectedCategory) {
       return `${brandData.name} · ${toTitleCase(selectedCategory)}`;
     }
     if (brandKey === 'cubitt') return 'Smartwatches y Wearables Cubitt';
@@ -227,6 +262,21 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
     return brandData.tagline;
   }, [brandKey, brandData]);
 
+  const metaImage = (currentCategory
+    ? brandData.products.find((p) => p.categorySlug === currentCategory.slug)
+    : brandData.products[0])?.image;
+
+  useEffect(() => {
+    applyMeta(
+      catalogMeta({
+        brandName: brandData.name,
+        categoryName: currentCategory?.name,
+        description: headerDescription,
+        image: metaImage,
+      }),
+    );
+  }, [brandData.name, currentCategory, headerDescription, metaImage]);
+
   return (
     <main className="catalog-page-wrapper">
 
@@ -236,22 +286,17 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
           {/* Top navigation row: Breadcrumbs */}
           <div className="catalog-editorial-nav">
             <nav className="catalog-breadcrumbs" aria-label="Miga de pan">
-              <button
-                type="button"
-                className="catalog-crumb-link"
-                onClick={onNavigateHome}
-              >
+              <Link to="/" className="catalog-crumb-link">
                 Inicio
-              </button>
+              </Link>
               <span className="catalog-crumb-divider">/</span>
-              <button
-                type="button"
-                className={`catalog-crumb-link ${selectedCategory === 'Todos' ? 'is-current' : ''}`}
-                onClick={() => setSelectedCategory('Todos')}
+              <Link
+                to={catalogPath(brandKey)}
+                className={`catalog-crumb-link ${selectedCategory ? '' : 'is-current'}`}
               >
                 {brandData.name}
-              </button>
-              {selectedCategory !== 'Todos' && (
+              </Link>
+              {selectedCategory && (
                 <>
                   <span className="catalog-crumb-divider">/</span>
                   <span className="catalog-crumb-current">{selectedCategory}</span>
@@ -297,9 +342,22 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
           {/* Full-Width 4-Column Products Grid */}
           {filteredProducts.length > 0 ? (
             <div className="catalog-grid">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} onSelect={onSelectProduct} />
+              {catalogCards(filteredProducts, brandKey).map((card) => (
+                <ProductCard key={card.key} product={card.product} color={card.color} />
               ))}
+            </div>
+          ) : !currentCategory ? (
+            <div className="catalog-empty-state">
+              <div className="empty-icon-circle">
+                <SlidersHorizontal size={28} />
+              </div>
+              <h3 className="empty-title">Elige una categoría</h3>
+              <p className="empty-desc">
+                Los productos de {brandData.name} se ven por categoría, desde el menú o desde el filtro.
+              </p>
+              <button type="button" className="empty-reset-btn" onClick={() => { setCategoryOpen(true); setIsFilterDrawerOpen(true); }}>
+                Abrir filtro
+              </button>
             </div>
           ) : (
             <div className="catalog-empty-state">
@@ -458,10 +516,9 @@ function CatalogView({ brandKey, brandData, initialCategory = 'Todos', onNavigat
 
           {/* Section: Categoría */}
           <FilterSection title="Categoría / Tipo de producto" isOpen={categoryOpen} onToggle={() => setCategoryOpen(!categoryOpen)}>
-            {brandData.subcategories.map((cat) => {
-              const count = cat === 'Todos'
-                ? brandData.products.length
-                : brandData.products.filter(p => p.category.toLowerCase() === cat.toLowerCase()).length;
+            {brandData.categories.map((category) => {
+              const cat = category.name;
+              const count = brandData.products.filter(p => p.categorySlug === category.slug).length;
               return (
                 <label key={cat} className="filter-checkbox-label">
                   <input

@@ -5,8 +5,7 @@ const SLIDES = [
   {
     id: 1,
     alt: 'Modo Hero, siempre cerca',
-    bgImage: '/slide1-hero.png',
-    fit: 'contain'
+    bgImage: '/slide1-hero.png'
   },
   {
     id: 2,
@@ -63,15 +62,6 @@ export default function Hero() {
       <div className="hero-slider">
         {SLIDES.map((slide, index) => {
           const isActive = index === currentSlide;
-          const slideStyle = slide.bgImage 
-            ? { 
-                backgroundImage: `url(${slide.bgImage})`, 
-                backgroundSize: 'contain', 
-                backgroundPosition: 'center',
-                backgroundRepeat: 'no-repeat',
-                backgroundColor: '#f5f5f5'
-              }
-            : { background: slide.bgGradient };
 
           return (
             <div
@@ -82,7 +72,7 @@ export default function Hero() {
                 <img
                   src={slide.bgImage}
                   alt={slide.alt}
-                  className={`hero-bg-img${slide.fit === 'contain' ? ' hero-bg-img--contain' : ''}`}
+                  className="hero-bg-img"
                 />
               )}
               {/* Product Image (Only rendered if no full bgImage is used) */}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from '../lib/router';
 
 export default function Footer() {
   return (
@@ -12,10 +13,6 @@ export default function Footer() {
             <ul className="footer-links">
               <li><a href="#historia">Nuestra historia</a></li>
               <li><a href="#empleo">Empleo</a></li>
-              <li><a href="#inversores">Inversores</a></li>
-              <li><a href="#prensa">Prensa & Noticias</a></li>
-              <li><a href="#sostenibilidad">Sostenibilidad</a></li>
-              <li><a href="#accesibilidad">Accesibilidad</a></li>
             </ul>
           </div>
 
@@ -23,12 +20,9 @@ export default function Footer() {
           <div className="footer-column">
             <h4 className="footer-col-title">Productos</h4>
             <ul className="footer-links">
-              <li><a href="#wearables">Relojes & Wearables</a></li>
-              <li><a href="#mobiles">Teléfonos Móviles</a></li>
-              <li><a href="#cargadores">Carga Inalámbrica</a></li>
-              <li><a href="#audio">Audio & Bocinas</a></li>
-              <li><a href="#hogar">Hogar Inteligente</a></li>
-              <li><a href="#accesorios">Accesorios</a></li>
+              <li><Link to="/casio">Casio</Link></li>
+              <li><Link to="/cubitt">Cubitt</Link></li>
+              <li><Link to="/omri">Omri</Link></li>
             </ul>
           </div>
 
@@ -36,11 +30,8 @@ export default function Footer() {
           <div className="footer-column">
             <h4 className="footer-col-title">Asistencia</h4>
             <ul className="footer-links">
-              <li><a href="#soporte">Centro de Ayuda</a></li>
-              <li><a href="#pedidos">Seguimiento de tu pedido</a></li>
               <li><a href="#garantia">Garantía & Devoluciones</a></li>
               <li><a href="#contacto">Contáctanos</a></li>
-              <li><a href="#empresas">Asistencia para empresas</a></li>
             </ul>
           </div>
         </div>
@@ -54,7 +45,7 @@ export default function Footer() {
             <span className="legal-divider" aria-hidden="true">|</span>
             <a href="#privacidad">Política de privacidad</a>
             <span className="legal-divider" aria-hidden="true">|</span>
-            <a href="#mapa">Mapa del sitio</a>
+            <Link to="/mapa-del-sitio">Mapa del sitio</Link>
           </nav>
         </div>
 

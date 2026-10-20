@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCatalog } from '../lib/catalog';
+import { Link, catalogPath } from '../lib/router';
 
 const MOBILE_QUERY = '(max-width: 768px)';
 
@@ -10,24 +11,23 @@ const CATEGORIES = [
   { id: 'vintage', name: 'Vintage', brand: 'casio', categories: ['Vintage'], image: '/A158WA-1.png.avif' },
   { id: 'edifice', name: 'Edifice', brand: 'casio', categories: ['Edifice'], image: '/EFR-539D-1AV_Seq1.png.webp' },
   { id: 'smartwatches', name: 'Smartwatches', brand: 'cubitt', categories: ['Smartwatches'], image: '/CT-VIVAP25.webp' },
-  { id: 'termos', name: 'Termos', brand: 'cubitt', categories: ['Termos', 'Hidratación'], image: '/cubitt_bottle.png' },
+  { id: 'termos', name: 'Termos', brand: 'cubitt', categories: ['Termos', 'Hidratación'], image: '/CTHB2400M-33.webp' },
   { id: 'difusores', name: 'Difusores', brand: 'omri', categories: ['Difusores', 'Hogar', 'Lifestyle'], image: '/omri_diffuser.png' },
-  { id: 'cargadores', name: 'Cargadores', brand: 'omri', categories: ['Cargadores', 'Energía'], image: '/omri_charger.png' },
-  { id: 'cables', name: 'Cables', brand: 'omri', categories: ['Cables', 'Energía'], image: '/cable-omri.png' },
-  { id: 'audifonos', name: 'Audífonos', brand: 'cubitt', categories: ['Audífonos', 'Audio'], image: '/drop3_earbuds.png' },
-  { id: 'bocinas', name: 'Bocinas', brand: 'cubitt', categories: ['Bocinas', 'Audio'], image: '/drop4_speaker.png' },
+  { id: 'cargadores', name: 'Cargadores', brand: 'omri', categories: ['Cargadores', 'Energía'], image: '/om-25ports.jpg' },
+  { id: 'cables', name: 'Cables', brand: 'omri', categories: ['Cables', 'Energía'], image: '/cables.jpg' },
+  { id: 'audifonos', name: 'Audífonos', brand: 'cubitt', categories: ['Audífonos', 'Audio'], image: '/CT-PWANC4V.webp' },
+  { id: 'bocinas', name: 'Bocinas', brand: 'cubitt', categories: ['Bocinas', 'Audio'], image: '/CT-PWPRO2-2.webp' },
 ];
 
-function resolveCategory(brandData, candidates) {
-  const names = brandData?.subcategories || [];
-  for (const candidate of candidates) {
-    const match = names.find((name) => name.toLowerCase() === candidate.toLowerCase());
-    if (match) return match;
-  }
-  return 'Todos';
+function categoryPath(catalog, card) {
+  const brand = catalog.status === 'ready' ? catalog.data.brands[card.brand] : null;
+  const match = brand?.categories.find((category) =>
+    card.categories.some((name) => name.toLowerCase() === category.name.toLowerCase()),
+  );
+  return catalogPath(card.brand, match?.slug);
 }
 
-export default function CategoriesSection({ onSelectBrand }) {
+export default function CategoriesSection() {
   const catalog = useCatalog();
   const trackRef = useRef(null);
   const snapTimer = useRef(0);
@@ -116,11 +116,6 @@ export default function CategoriesSection({ onSelectBrand }) {
     snapTimer.current = window.setTimeout(restoreSnap, reduced ? 0 : 700);
   };
 
-  const openCategory = (card) => {
-    const brandData = catalog.status === 'ready' ? catalog.data.brands[card.brand] : null;
-    onSelectBrand?.(card.brand, resolveCategory(brandData, card.categories));
-  };
-
   return (
     <section className="discover-section" aria-labelledby="discover-title">
       <h2 id="discover-title" className="discover-title">
@@ -149,18 +144,13 @@ export default function CategoriesSection({ onSelectBrand }) {
               }
             : { role: 'list' })}
         >
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              className="discover-card"
-              onClick={() => openCategory(cat)}
-            >
+          {CATEGORIES.map((card) => (
+            <Link key={card.id} to={categoryPath(catalog, card)} className="discover-card">
               <span className="discover-card__media">
-                <img src={cat.image} alt="" />
+                <img src={card.image} alt="" />
               </span>
-              <span className="discover-card__name">{cat.name}</span>
-            </button>
+              <span className="discover-card__name">{card.name}</span>
+            </Link>
           ))}
         </div>
 

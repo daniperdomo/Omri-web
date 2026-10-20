@@ -51,7 +51,9 @@ function mapProduct(product, category, rate) {
     id: product.id,
     slug: product.slug,
     brand: category.brand.slug,
+    brandName: category.brand.name,
     category: category.name,
+    categorySlug: category.slug,
     title: product.title,
     subTitle: product.subtitle,
     description: product.description,
@@ -77,8 +79,8 @@ async function fetchCatalog() {
   if (!client) throw new Error('La conexión con la base de datos no está configurada.');
 
   const [brandsRes, categoriesRes, productsRes, rateRes] = await Promise.all([
-    client.from('brands').select('id, slug, name, logo_url, tagline, description').order('sort_order'),
-    client.from('categories').select('id, brand_id, name').order('sort_order'),
+    client.from('brands').select('id, slug, name, logo_url, tagline, description').order('sort_order').order('name'),
+    client.from('categories').select('id, brand_id, slug, name').order('sort_order').order('name'),
     client
       .from('products')
       .select(PRODUCT_SELECT)
@@ -108,6 +110,7 @@ async function fetchCatalog() {
       tagline: b.tagline,
       description: b.description,
       subcategories: ['Todos'],
+      categories: [],
       products: [],
     };
     brands[b.slug] = entry;
@@ -118,8 +121,9 @@ async function fetchCatalog() {
   for (const c of categoriesRes.data) {
     const brand = brandById[c.brand_id];
     if (!brand) continue;
-    categoryById[c.id] = { name: c.name, brand };
+    categoryById[c.id] = { name: c.name, slug: c.slug, brand };
     brand.subcategories.push(c.name);
+    brand.categories.push({ name: c.name, slug: c.slug });
   }
 
   for (const p of productsRes.data) {
@@ -128,6 +132,39 @@ async function fetchCatalog() {
   }
 
   return { brands, rate };
+}
+
+export const allProducts = (data) => Object.values(data.brands).flatMap((brand) => brand.products);
+
+export function findProductBySlug(data, slug) {
+  const wanted = slug.toLowerCase();
+  return allProducts(data).find((product) => product.slug.toLowerCase() === wanted) || null;
+}
+
+// Sin tildes ni mayúsculas, para comparar texto escrito por el usuario.
+export const normalizeText = (text) =>
+  (text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+export function searchProducts(data, query, limit) {
+  const terms = normalizeText(query).split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return [];
+  return allProducts(data)
+    .filter((product) => {
+      const haystack = normalizeText(
+        [
+          product.title,
+          product.subTitle,
+          product.brandName,
+          product.category,
+          ...product.variants.map((variant) => `${variant.sku} ${variant.name || ''}`),
+        ].join(' '),
+      );
+      return terms.every((term) => haystack.includes(term));
+    })
+    .slice(0, limit);
 }
 
 let catalogPromise = null;

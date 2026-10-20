@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link, productPath } from '../lib/router';
 
 // Formats price: removes " USD" and decimal places → "$129.00 USD" → "$129"
 function formatPrice(product) {
@@ -10,26 +11,22 @@ function formatPrice(product) {
     .trim();
 }
 
-export default function ProductCard({ product, onSelect }) {
-  // If product has colors, default to the first color
-  const [selectedColor, setSelectedColor] = useState(
-    product.colors && product.colors.length > 0 ? product.colors[0] : null
-  );
+export default function ProductCard({ product, color = null }) {
+  // If product has colors, default to the first color. A pinned color is its own card.
+  const [hoveredColor, setHoveredColor] = useState(null);
+  const selectedColor = color || hoveredColor || (product.colors?.[0] ?? null);
 
   const currentImage = selectedColor?.image || product.image;
+  const title = color ? `${product.title} – ${color.name}` : product.title;
 
   return (
-    <article
-      className={`nike-product-card ${!product.inStock ? 'out-of-stock' : ''}`}
-      onClick={() => onSelect && onSelect(product)}
-      style={{ cursor: onSelect ? 'pointer' : 'default' }}
-    >
+    <article className={`nike-product-card ${!product.inStock ? 'out-of-stock' : ''}`}>
       {/* Product Main Image Box */}
       <div className="nike-card-image-box">
         {currentImage && (
           <img
             src={currentImage}
-            alt={`${product.title} ${selectedColor ? `- ${selectedColor.name}` : ''}`}
+            alt={title}
             className="nike-product-img"
             loading="lazy"
           />
@@ -43,9 +40,11 @@ export default function ProductCard({ product, onSelect }) {
           {formatPrice(product)}
         </p>
 
-        {/* Product Title */}
+        {/* Product Title — its link covers the whole card */}
         <h3 className="nike-card-title">
-          {product.title}
+          <Link to={productPath(product, color)} className="nike-card-link">
+            {title}
+          </Link>
         </h3>
 
         {/* Out of stock indicator only */}
@@ -56,21 +55,28 @@ export default function ProductCard({ product, onSelect }) {
         {/* Solid Color Swatches — at the bottom of the card */}
         {product.colors && product.colors.length > 1 && (
           <div className="product-color-swatches" aria-label="Colores disponibles">
-            {product.colors.map((color) => {
-              const isSelected = selectedColor?.id === color.id;
+            {product.colors.map((swatch) => {
+              const isSelected = selectedColor?.id === swatch.id;
+              if (color) {
+                return (
+                  <span
+                    key={swatch.id}
+                    className={`color-swatch-circle color-swatch-circle--static ${isSelected ? 'active' : ''}`}
+                    style={{ backgroundColor: swatch.hex }}
+                    title={swatch.name}
+                  />
+                );
+              }
               return (
                 <button
-                  key={color.id}
+                  key={swatch.id}
                   type="button"
                   className={`color-swatch-circle ${isSelected ? 'active' : ''}`}
-                  style={{ backgroundColor: color.hex }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedColor(color);
-                  }}
-                  onMouseEnter={() => setSelectedColor(color)}
-                  aria-label={`Color ${color.name}`}
-                  title={color.name}
+                  style={{ backgroundColor: swatch.hex }}
+                  onClick={() => setHoveredColor(swatch)}
+                  onMouseEnter={() => setHoveredColor(swatch)}
+                  aria-label={`Color ${swatch.name}`}
+                  title={swatch.name}
                 />
               );
             })}
