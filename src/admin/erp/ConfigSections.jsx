@@ -108,11 +108,14 @@ export function UsersSection() {
   const { staff, locations, locationMap, saveStaff } = useErp();
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const stores = locations.filter((l) => l.is_active && l.type === 'tienda');
 
-  const submit = () => {
-    const result = saveStaff(editing);
+  const submit = async () => {
+    setBusy(true);
+    const result = await saveStaff(editing);
+    setBusy(false);
     if (!result.ok) setError(result.error);
     else {
       setEditing(null);
@@ -131,7 +134,8 @@ export function UsersSection() {
       </PageHeader>
 
       <Alert kind="info">
-        Prototipo: al conectar la base de datos, crear un usuario enviará una invitación por correo (Supabase Auth).
+        Para dar acceso a alguien, crea primero su cuenta en Supabase › Authentication › Users y luego agrégala aquí con
+        el mismo correo. Al entrar por primera vez deberá activar la verificación en dos pasos.
       </Alert>
 
       {editing && (
@@ -142,7 +146,12 @@ export function UsersSection() {
               <input type="text" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             </Field>
             <Field label="Correo">
-              <input type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} />
+              <input
+                type="email"
+                value={editing.email}
+                onChange={(e) => setEditing({ ...editing, email: e.target.value })}
+                disabled={Boolean(editing.id)}
+              />
             </Field>
             <Field label="Rol">
               <select value={editing.role} onChange={(e) => setEditing({ ...editing, role: e.target.value })}>
@@ -166,8 +175,10 @@ export function UsersSection() {
           </div>
           <Alert onClose={() => setError('')}>{error}</Alert>
           <div className="adm-form-actions">
-            <button type="button" className="adm-btn adm-btn-primary" onClick={submit}>Guardar</button>
-            <button type="button" className="adm-btn adm-btn-secondary" onClick={() => setEditing(null)}>Cancelar</button>
+            <button type="button" className="adm-btn adm-btn-primary" onClick={submit} disabled={busy}>
+              {busy ? 'Guardando…' : 'Guardar'}
+            </button>
+            <button type="button" className="adm-btn adm-btn-secondary" onClick={() => { setEditing(null); setError(''); }}>Cancelar</button>
           </div>
         </div>
       )}
@@ -194,6 +205,162 @@ export function UsersSection() {
                 <td>{s.is_active ? 'Activo' : 'Inactivo'}</td>
                 <td className="adm-table-actions">
                   <button type="button" className="adm-btn adm-btn-small" onClick={() => setEditing({ ...s })}>Editar</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+export function SalesSettingsSection() {
+  const { erpSettings, saveErpSettings } = useErp();
+  const [maxDiscount, setMaxDiscount] = useState(String(erpSettings?.seller_max_discount_pct ?? 0));
+  const [sellersCanReturn, setSellersCanReturn] = useState(Boolean(erpSettings?.sellers_can_return));
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setBusy(true);
+    setNotice('');
+    const result = await saveErpSettings({ seller_max_discount_pct: maxDiscount, sellers_can_return: sellersCanReturn });
+    setBusy(false);
+    if (!result.ok) setError(result.error);
+    else {
+      setError('');
+      setNotice('Ajustes guardados.');
+    }
+  };
+
+  return (
+    <section className="adm-section">
+      <PageHeader title="Ventas" intro="Reglas que se aplican al registrar una venta." />
+      <div className="adm-card">
+        <div className="adm-form-grid">
+          <Field
+            label="Descuento máximo de los vendedores (%)"
+            help="Aplica a cada producto y al total de la venta. Con 0 los vendedores no pueden descontar. El administrador no tiene límite."
+          >
+            <input type="text" inputMode="decimal" value={maxDiscount} onChange={(e) => setMaxDiscount(e.target.value)} />
+          </Field>
+          <Field
+            label="Devoluciones"
+            help="Si está activo, el vendedor puede registrar devoluciones de ventas de su tienda (con reintegro de dinero o nota de crédito)."
+          >
+            <CheckboxField label="Los vendedores pueden registrar devoluciones" checked={sellersCanReturn} onChange={setSellersCanReturn} />
+          </Field>
+        </div>
+        <Alert onClose={() => setError('')}>{error}</Alert>
+        <Alert kind="success" onClose={() => setNotice('')}>{notice}</Alert>
+        <div className="adm-form-actions">
+          <button type="button" className="adm-btn adm-btn-primary" onClick={submit} disabled={busy}>
+            {busy ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const CURRENCIES = [
+  { value: 'usd', label: 'Dólares ($)' },
+  { value: 'ves', label: 'Bolívares (Bs)' },
+];
+
+export function PaymentMethodsSection() {
+  const { paymentMethods, savePaymentMethod } = useErp();
+  const [editing, setEditing] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setBusy(true);
+    const result = await savePaymentMethod(editing);
+    setBusy(false);
+    if (!result.ok) setError(result.error);
+    else {
+      setEditing(null);
+      setError('');
+    }
+  };
+
+  return (
+    <section className="adm-section">
+      <PageHeader title="Formas de pago" intro="Cómo pueden pagar los clientes. Las de efectivo se cuentan al cerrar la caja. Una forma de pago usada no se borra: se desactiva.">
+        {!editing && (
+          <button
+            type="button"
+            className="adm-btn adm-btn-primary"
+            onClick={() => setEditing({ name: '', currency: 'ves', is_cash: false, requires_reference: false })}
+          >
+            + Nueva forma de pago
+          </button>
+        )}
+      </PageHeader>
+
+      {editing && (
+        <div className="adm-card">
+          <div className="adm-card-header"><h2>{editing.id ? 'Editar forma de pago' : 'Nueva forma de pago'}</h2></div>
+          <div className="adm-form-grid">
+            <Field label="Nombre">
+              <input type="text" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="Ej. Binance" />
+            </Field>
+            {!editing.is_credit && (
+              <>
+                <Field label="Moneda">
+                  <select value={editing.currency} onChange={(e) => setEditing({ ...editing, currency: e.target.value })}>
+                    {CURRENCIES.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                  </select>
+                </Field>
+                <CheckboxField label="Es efectivo (se cuenta en la caja)" checked={editing.is_cash} onChange={(is_cash) => setEditing({ ...editing, is_cash })} />
+                <CheckboxField
+                  label="Pide número de referencia"
+                  checked={editing.requires_reference}
+                  onChange={(requires_reference) => setEditing({ ...editing, requires_reference })}
+                />
+              </>
+            )}
+            {editing.id && (
+              <CheckboxField label="Activa" checked={editing.is_active} onChange={(is_active) => setEditing({ ...editing, is_active })} />
+            )}
+          </div>
+          <Alert onClose={() => setError('')}>{error}</Alert>
+          <div className="adm-form-actions">
+            <button type="button" className="adm-btn adm-btn-primary" onClick={submit} disabled={busy}>
+              {busy ? 'Guardando…' : 'Guardar'}
+            </button>
+            <button type="button" className="adm-btn adm-btn-secondary" onClick={() => { setEditing(null); setError(''); }}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      <div className="adm-card adm-table-wrap">
+        <table className="adm-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Moneda</th>
+              <th>Tipo</th>
+              <th>Referencia</th>
+              <th>Estado</th>
+              <th aria-label="Acciones" />
+            </tr>
+          </thead>
+          <tbody>
+            {paymentMethods.map((m) => (
+              <tr key={m.id} className={m.is_active ? '' : 'adm-row-inactive'}>
+                <td><strong>{m.name}</strong></td>
+                <td>{m.currency === 'ves' ? 'Bs' : '$'}</td>
+                <td>{m.is_credit ? 'Nota de crédito (sistema)' : m.is_cash ? 'Efectivo' : 'Electrónico'}</td>
+                <td>{m.requires_reference ? 'Sí' : 'No'}</td>
+                <td>{m.is_active ? <Pill tone="success">Activa</Pill> : <Pill>Inactiva</Pill>}</td>
+                <td className="adm-table-actions">
+                  <button type="button" className="adm-btn adm-btn-small" onClick={() => setEditing({ ...m })}>Editar</button>
                 </td>
               </tr>
             ))}

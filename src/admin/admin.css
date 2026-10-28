@@ -91,6 +91,8 @@ code { background: #ecebe7; padding: 1px 5px; border-radius: 4px; font-size: 12p
 .adm-login h1 { font-size: 20px; }
 .adm-login p { margin: 0; line-height: 1.5; }
 .adm-login-logo { height: 28px; object-fit: contain; align-self: flex-start; }
+.adm-mfa-qr { width: 180px; height: 180px; align-self: center; }
+.adm-mfa-secret { word-break: break-all; }
 
 .adm-toolbar { display: flex; gap: 10px; }
 .adm-toolbar input { flex: 1; max-width: 320px; }
@@ -220,9 +222,26 @@ textarea { resize: vertical; line-height: 1.45; }
 }
 
 /* ---------- Shell ---------- */
-.adm-sidebar { overflow-y: auto; }
+.adm-sidebar { overflow-y: auto; overflow-x: hidden; transition: width 0.18s ease, padding 0.18s ease; }
+.adm-brand { position: relative; }
+.adm-collapse-btn { margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--adm-muted); cursor: pointer; flex-shrink: 0; }
+.adm-collapse-btn:hover { background: var(--adm-bg); color: var(--adm-text); }
+.adm-nav-label { white-space: nowrap; }
+.adm-signout { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* Menú plegado: solo íconos */
+.adm-layout.is-collapsed .adm-sidebar { width: 68px; padding: 20px 10px; }
+.adm-layout.is-collapsed .adm-nav-label { display: none; }
+.adm-layout.is-collapsed .adm-brand { flex-direction: column; gap: 14px; padding: 0; }
+.adm-layout.is-collapsed .adm-collapse-btn { margin-left: 0; }
+.adm-layout.is-collapsed .adm-sidebar .erp-nav a { justify-content: center; padding: 10px 0; }
+.adm-layout.is-collapsed .adm-sidebar-footer { align-items: center; padding: 0; }
+.adm-layout.is-collapsed .adm-signout { width: 44px; padding: 8px 0; }
+
+/* La caja ocupa todo el alto, sin márgenes */
+.adm-main.is-flush { flex: 0 0 100vh; padding: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 .adm-sidebar nav.erp-nav { gap: 2px; }
-.adm-sidebar .erp-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.adm-sidebar .erp-nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; }
 
 .erp-menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .erp-menu-card {
@@ -242,8 +261,6 @@ textarea { resize: vertical; line-height: 1.45; }
 .erp-menu-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--adm-bg); }
 .erp-menu-card strong { font-size: 15px; }
 .erp-menu-card > span:last-child { color: var(--adm-muted); font-size: 13px; line-height: 1.4; }
-.erp-demo-switch { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--adm-muted); }
-.erp-demo-switch select { font-size: 12px; padding: 6px 8px; }
 .erp-footer-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .erp-footer-link:hover { text-decoration: underline; }
 
@@ -293,6 +310,10 @@ textarea { resize: vertical; line-height: 1.45; }
 .erp-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
 .erp-toolbar { flex-wrap: wrap; align-items: center; }
+.erp-report-presets, .erp-report-tabs { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--adm-border); border-radius: 999px; background: var(--adm-surface); }
+.erp-report-presets button, .erp-report-tabs button { padding: 6px 14px; border: none; border-radius: 999px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--adm-muted); cursor: pointer; white-space: nowrap; }
+.erp-report-presets button.is-active, .erp-report-tabs button.is-active { background: var(--adm-primary); color: var(--adm-primary-text); }
+.erp-report-tabs { margin: 18px 0 12px; }
 .erp-inline-check { align-self: center; padding-bottom: 0; white-space: nowrap; }
 
 /* ---------- KPIs ---------- */
@@ -550,3 +571,58 @@ textarea { resize: vertical; line-height: 1.45; }
   .erp-header-actions { justify-content: flex-start; }
   .erp-lines-card { overflow-x: auto; }
 }
+
+.erp-discount-input { display: inline-flex; align-items: center; width: 110px; height: 30px; border: 1px solid var(--adm-border); border-radius: 8px; background: #fff; overflow: hidden; }
+.erp-discount-input input[type='text'] { flex: 1; min-width: 0; border: none; height: 100%; padding: 0 6px 0 9px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.erp-discount-input input[type='text']:focus { outline: none; }
+.erp-discount-input button { height: 100%; width: 34px; border: none; border-left: 1px solid var(--adm-border); background: var(--adm-bg); font: inherit; font-weight: 700; font-size: 13px; color: var(--adm-text); cursor: pointer; }
+.erp-discount-input:focus-within { border-color: #1d1d1f88; outline: 2px solid #1d1d1f22; }
+.erp-global-discount { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--adm-muted); }
+.erp-discount-off { color: var(--erp-warning-text); }
+
+/* ---------- Caja ---------- */
+.erp-cash-open { display: flex; flex-direction: column; gap: 12px; }
+.erp-cash-open p { margin: 4px 0 0; }
+.erp-cash-open-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.erp-cash-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--adm-muted); }
+.erp-cash-field .erp-money-input { width: 150px; }
+.erp-cash-note { margin: 0; padding: 10px 14px; border-top: 1px solid var(--adm-border); }
+.erp-cash-move { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.erp-cash-move select { width: auto; }
+.erp-cash-reason { flex: 1; min-width: 200px; height: 34px; }
+.erp-cash-moves { margin-top: 12px; }
+.erp-cash-close-cta { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.erp-cash-close-cta h2 { margin-bottom: 4px; }
+.erp-cash-close-cta p { margin: 0; }
+.erp-cash-count { margin-bottom: 14px; }
+.erp-cash-diffs { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- Clientes ---------- */
+.erp-customer-form { display: flex; flex-direction: column; gap: 14px; }
+.erp-customer-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--adm-muted); flex: 1; min-width: 0; }
+.erp-customer-field input { font-size: 14px; font-weight: 400; color: var(--adm-text); }
+.erp-customer-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.erp-doc-input { display: flex; gap: 8px; }
+.erp-doc-input select { width: 72px; flex-shrink: 0; font-weight: 600; color: var(--adm-text); }
+.erp-doc-input input { flex: 1; }
+.erp-customer-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.erp-customer-cell { display: flex; flex-direction: column; gap: 2px; }
+.erp-customer-cell span { font-size: 12px; color: var(--adm-muted); }
+
+/* ---------- Devoluciones ---------- */
+.erp-return { display: flex; flex-direction: column; gap: 16px; }
+.erp-return header p { margin: 4px 0 0; }
+.erp-return-lines { width: 100%; border-collapse: collapse; }
+.erp-return-lines th { text-align: left; font-size: 11px; font-weight: 600; color: var(--adm-muted); padding: 0 8px 8px; border-bottom: 1px solid var(--adm-border); }
+.erp-return-lines td { padding: 10px 8px; border-bottom: 1px solid var(--adm-border); vertical-align: middle; }
+.erp-return-lines td:first-child { display: flex; flex-direction: column; gap: 2px; }
+.erp-return-lines td:first-child span { font-size: 12px; color: var(--adm-muted); }
+.erp-return-lines tr.is-done td { opacity: 0.5; }
+.erp-return-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.erp-return-check input { width: 16px; height: 16px; }
+.erp-return-block { display: flex; flex-direction: column; gap: 10px; }
+.erp-return-refund { display: flex; align-items: center; gap: 10px; }
+.erp-return-refund strong { min-width: 120px; }
+.erp-return-refund input[type='text']:not(.erp-money-input input) { flex: 1; height: 32px; }
+.erp-return-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 14px; border-top: 1px solid var(--adm-border); }
+.erp-return-row { margin-top: 4px; }

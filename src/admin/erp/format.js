@@ -3,6 +3,23 @@ const intFmt = new Intl.NumberFormat('es-VE');
 
 export const money = (value) => `$${usdFmt.format(Number(value) || 0)}`;
 export const bs = (value) => `Bs. ${usdFmt.format(Number(value) || 0)}`;
+export const inCurrency = (value, currency) => (currency === 'ves' ? bs(value) : money(value));
+// Con signo delante del símbolo: −$10,00 / +Bs. 5,00
+export const signedCurrency = (value, currency) =>
+  `${value < 0 ? '−' : value > 0 ? '+' : ''}${inCurrency(Math.abs(value), currency)}`;
+// Documento del cliente: V-20555777 · J-12345678-9 (el RIF lleva el dígito verificador aparte).
+export const formatDoc = (c) =>
+  c ? (['J', 'G', 'C'].includes(c.doc_type) ? `${c.doc_type}-${c.doc_number.slice(0, -1)}-${c.doc_number.slice(-1)}` : `${c.doc_type}-${c.doc_number}`) : '';
+
+export const DOC_TYPES = [
+  { value: 'V', label: 'V · Venezolano' },
+  { value: 'E', label: 'E · Extranjero' },
+  { value: 'J', label: 'J · Jurídico' },
+  { value: 'G', label: 'G · Gobierno' },
+  { value: 'C', label: 'C · Comunal' },
+  { value: 'P', label: 'P · Pasaporte' },
+];
+
 export const int = (value) => intFmt.format(Number(value) || 0);
 export const pct = (value) => `${Math.round((Number(value) || 0) * 100)}%`;
 
@@ -37,6 +54,7 @@ export const channelLabel = (value) => CHANNELS.find((c) => c.value === value)?.
 export const MOVEMENT_REASONS = {
   venta: 'Venta',
   anulacion: 'Anulación',
+  devolucion: 'Devolución',
   entrada: 'Entrada',
   transferencia: 'Transferencia',
   ajuste: 'Ajuste',
@@ -48,5 +66,13 @@ export const ADJUSTMENT_REASONS = [
   { value: 'perdida', label: 'Pérdida / robo' },
   { value: 'otro', label: 'Otro' },
 ];
+
+export const RETURN_REASONS = [
+  { value: 'defecto', label: 'Defecto de fábrica' },
+  { value: 'cambio', label: 'Cambio por otro producto' },
+  { value: 'no_conforme', label: 'No le gustó / no le quedó' },
+  { value: 'otro', label: 'Otro' },
+];
+export const returnReasonLabel = (value) => RETURN_REASONS.find((r) => r.value === value)?.label ?? value;
 
 export const LOW_STOCK = 3; // total igual o menor = stock bajo

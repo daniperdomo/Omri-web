@@ -27,6 +27,7 @@ export const isMissingTable = (error) => error?.code === 'PGRST205' || error?.co
 
 const variantSelect = (extra) => `
   id, sku, name, hex, sort_order${extra},
+  product_images ( url, sort_order, is_primary ),
   products!inner ( id, title, price_usd, availability, is_active, sort_order,
     categories!inner ( name, sort_order, brands!inner ( name, sort_order ) ) )
 `;
@@ -42,6 +43,12 @@ async function fetchVariants() {
   }
 }
 
+// Foto para el catálogo de la caja: la principal, o la primera.
+function coverImage(images = []) {
+  const sorted = [...images].sort((a, b) => a.sort_order - b.sort_order);
+  return (sorted.find((img) => img.is_primary) ?? sorted[0])?.url ?? null;
+}
+
 function toVariant(row, costs) {
   const p = row.products;
   return {
@@ -49,6 +56,7 @@ function toVariant(row, costs) {
     sku: row.sku,
     color: row.name,
     hex: row.hex,
+    image: coverImage(row.product_images),
     in_stock: row.in_stock ?? null,
     product_id: p.id,
     product: p.title,
@@ -96,7 +104,7 @@ export async function loadInventory() {
         .order('id', { ascending: false })
         .limit(MOVEMENTS_LIMIT),
     ),
-    fetchRows(supabase.from('exchange_rates').select('rate_ves').order('effective_at', { ascending: false }).limit(1)),
+    fetchRows(supabase.from('exchange_rates').select('rate_ves, effective_at').order('effective_at', { ascending: false }).limit(1)),
   ]);
 
   const costs = Object.fromEntries(costRows.map((c) => [c.variant_id, c.avg_cost_usd]));
@@ -112,6 +120,7 @@ export async function loadInventory() {
     adjustments,
     movements,
     rate: rates[0] ? Number(rates[0].rate_ves) : null,
+    rateUpdatedAt: rates[0]?.effective_at ?? null,
   };
 }
 
@@ -176,4 +185,16 @@ export async function saveLocationRow({ id, name, type, is_active, sort_order })
     : await supabase.from('locations').insert({ ...payload, sort_order });
   if (!error) return { ok: true };
   return { ok: false, error: error.code === '23505' ? 'Ya existe una ubicación con ese nombre.' : describeError(error) };
+}
+
+export async function saveExchangeRate(rateVes) {
+  const value = Number(String(rateVes ?? '').replace(',', '.'));
+  if (!(value > 0)) return { ok: false, error: 'Indica una tasa mayor a 0.' };
+  const { error } = await supabase.from('exchange_rates').insert({
+    rate_ves: Math.round(value * 10000) / 10000,
+    source: 'manual',
+    effective_at: new Date().toISOString(),
+  });
+  if (error) return { ok: false, error: describeError(error) };
+  return { ok: true };
 }

@@ -69,7 +69,7 @@ export function ImageInput({ value, onChange, folder }) {
       >
         {busy ? 'Subiendo…' : 'Subir'}
       </button>
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleFile} />
+      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" hidden onChange={handleFile} />
       {error && <span className="adm-field-error">{error}</span>}
     </div>
   );

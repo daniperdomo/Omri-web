@@ -46,15 +46,6 @@ export function LocationSelect({ locations, value, onChange, includeAll = false,
   );
 }
 
-export function DemoNotice() {
-  return (
-    <div className="erp-demo-notice">
-      <strong>Ventas de prueba.</strong> El inventario es real, pero las ventas y los usuarios todavía son una
-      demostración: no descuentan stock y se borran al recargar la página.
-    </div>
-  );
-}
-
 export function NoLocationsNotice({ locations }) {
   if (locations.some((l) => l.is_active)) return null;
   return (

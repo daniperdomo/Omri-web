@@ -106,7 +106,17 @@ export function textToSpecs(text) {
     });
 }
 
+// Mismos límites que el bucket (database/seguridad.sql).
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
+const IMAGE_MAX_MB = 5;
+
 export async function uploadImage(file, folder) {
+  if (!IMAGE_TYPES.includes(file.type)) {
+    throw new Error(`«${file.name}» no es una imagen válida. Usa JPG, PNG, WebP, AVIF o GIF.`);
+  }
+  if (file.size > IMAGE_MAX_MB * 1024 * 1024) {
+    throw new Error(`«${file.name}» pesa más de ${IMAGE_MAX_MB} MB.`);
+  }
   const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'jpg';
   const base = slugify(file.name.replace(/\.[^.]+$/, '')) || 'imagen';
   const path = `${folder}/${Date.now()}-${base}.${ext}`;

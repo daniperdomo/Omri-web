@@ -269,7 +269,7 @@ function VariantCard({ variant, productId, productTitle, onReload, onError, onNo
         >
           {busy ? 'Procesando…' : '+ Subir imágenes'}
         </button>
-        <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={uploadFiles} />
+        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple hidden onChange={uploadFiles} />
       </div>
     </div>
   );

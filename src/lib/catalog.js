@@ -160,22 +160,48 @@ export const normalizeText = (text) =>
     .toLowerCase();
 
 export function searchProducts(data, query, limit) {
-  const terms = normalizeText(query).split(/\s+/).filter(Boolean);
+  const cleanQuery = normalizeText(query).trim();
+  const terms = cleanQuery.split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [];
-  return allProducts(data)
-    .filter((product) => {
-      const haystack = normalizeText(
-        [
-          product.title,
-          product.subTitle,
-          product.brandName,
-          product.category,
-          ...product.variants.map((variant) => `${variant.sku} ${variant.name || ''}`),
-        ].join(' '),
-      );
-      return terms.every((term) => haystack.includes(term));
-    })
-    .slice(0, limit);
+
+  const matches = [];
+
+  for (const product of allProducts(data)) {
+    const normTitle = normalizeText(product.title);
+    const normSubtitle = normalizeText(product.subTitle);
+    const normBrand = normalizeText(product.brandName);
+    const normCat = normalizeText(product.category);
+    const skus = product.variants.map((v) => normalizeText(v.sku));
+    const skusText = skus.join(' ');
+
+    // Solo se busca por título, subtítulo/modelo, marca, categoría y SKU (sin nombres de color)
+    const haystack = `${normTitle} ${normSubtitle} ${normBrand} ${normCat} ${skusText}`;
+    const matchesAllTerms = terms.every((term) => haystack.includes(term));
+    if (!matchesAllTerms) continue;
+
+    // Prioridad y relevancia (menor valor = mayor relevancia)
+    let score = 100;
+    if (normTitle === cleanQuery) {
+      score = 0; // Coincidencia exacta con el título
+    } else if (normTitle.startsWith(cleanQuery)) {
+      score = 10; // El título empieza por el término buscado
+    } else if (normTitle.includes(cleanQuery)) {
+      score = 20; // El título contiene el término buscado
+    } else if (skus.some((sku) => sku === cleanQuery)) {
+      score = 30; // Coincidencia exacta de SKU
+    } else if (skus.some((sku) => sku.startsWith(cleanQuery))) {
+      score = 40; // El SKU empieza por el término
+    } else if (skusText.includes(cleanQuery)) {
+      score = 50; // El SKU contiene el término
+    } else if (normCat.includes(cleanQuery) || normBrand.includes(cleanQuery)) {
+      score = 60; // Marca o categoría
+    }
+
+    matches.push({ product, score });
+  }
+
+  matches.sort((a, b) => a.score - b.score);
+  return matches.slice(0, limit).map((m) => m.product);
 }
 
 let catalogPromise = null;

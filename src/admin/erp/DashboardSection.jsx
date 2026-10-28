@@ -1,7 +1,7 @@
 import { Store } from 'lucide-react';
 import { useErp } from './context';
 import { saleCost, stockAt } from './selectors';
-import { DemoNotice, Kpi, PageHeader } from './components';
+import { Kpi, PageHeader } from './components';
 import { int, isToday, money, pct, withinDays } from './format';
 
 export default function DashboardSection() {
@@ -26,7 +26,7 @@ export default function DashboardSection() {
     <section className="adm-section">
       <PageHeader
         title="Dashboard"
-        intro={isAdmin ? `Operación de hoy en ${scopeName}.` : `Hola, ${user.name.split(' ')[0]}. Así va ${scopeName} hoy.`}
+        intro={isAdmin ? `Operación de hoy en ${scopeName}.` : `Hola, ${user.name.split(' ')[0]}. Así van tus ventas hoy en ${scopeName}.`}
       >
         {isAdmin ? (
           <label className="erp-chip erp-chip-select">
@@ -46,7 +46,6 @@ export default function DashboardSection() {
           </span>
         )}
       </PageHeader>
-      <DemoNotice />
 
       <div className="erp-kpis">
         <Kpi label="Ventas hoy" value={money(todayTotal)} detail={`${today.length} ventas`} />

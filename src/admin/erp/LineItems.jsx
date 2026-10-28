@@ -17,7 +17,7 @@ export function ProductSearch({ variants, availableFor, onPick, requireStock = t
   const q = term.trim().toLowerCase();
   const results = q
     ? variants
-        .filter((v) => `${v.sku} ${v.product} ${v.color ?? ''}`.toLowerCase().includes(q))
+        .filter((v) => v.product.toLowerCase().includes(q) || v.sku.toLowerCase().includes(q))
         .sort((a, b) => blocked(a) - blocked(b))
         .slice(0, MAX_RESULTS)
     : [];
@@ -149,7 +149,7 @@ export function RemoveLine({ sku, onClick }) {
   );
 }
 
-// Pie común de los documentos: totales a la derecha, error y botón principal.
+// Pie común de los documentos: totales a la derecha, error y botón principal (opcionales).
 export function LinesFooter({ totals, error, onClearError, action, onAction, disabled, actionId, children }) {
   const last = totals.length - 1;
   return (
@@ -163,9 +163,37 @@ export function LinesFooter({ totals, error, onClearError, action, onAction, dis
           </div>
         ))}
       </dl>
-      <Alert onClose={onClearError}>{error}</Alert>
-      <button type="button" id={actionId} className="adm-btn adm-btn-primary erp-btn-lg" onClick={onAction} disabled={disabled}>
-        {action}
+      {onClearError && <Alert onClose={onClearError}>{error}</Alert>}
+      {action && (
+        <button type="button" id={actionId} className="adm-btn adm-btn-primary erp-btn-lg" onClick={onAction} disabled={disabled}>
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Descuento en % o en $. value: { type: 'pct' | 'usd', value: texto }
+export function DiscountInput({ value, onChange, label, id }) {
+  const type = value?.type ?? 'pct';
+  return (
+    <div className="erp-discount-input">
+      <input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        placeholder="0"
+        value={value?.value ?? ''}
+        onChange={(e) => onChange({ type, value: e.target.value })}
+        aria-label={label}
+      />
+      <button
+        type="button"
+        onClick={() => onChange({ type: type === 'pct' ? 'usd' : 'pct', value: value?.value ?? '' })}
+        aria-label={type === 'pct' ? 'Cambiar a monto en dólares' : 'Cambiar a porcentaje'}
+        title="Cambiar entre % y $"
+      >
+        {type === 'pct' ? '%' : '$'}
       </button>
     </div>
   );
