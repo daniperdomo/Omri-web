@@ -1,13 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ShowcaseSection from './components/ShowcaseSection';
 import LatestDropsSection from './components/LatestDropsSection';
 import CategoriesSection from './components/CategoriesSection';
-import CatalogPage, { CatalogStatus } from './components/CatalogPage';
-import ProductDetailPage from './components/ProductDetailPage';
-import SitemapPage from './components/SitemapPage';
+import { CatalogStatus } from './components/CatalogStatus';
 import Footer from './components/Footer';
+
+const CatalogPage = lazy(() => import('./components/CatalogPage'));
+const ProductDetailPage = lazy(() => import('./components/ProductDetailPage'));
+const SitemapPage = lazy(() => import('./components/SitemapPage'));
 import { findProductBySlug, useCatalog } from './lib/catalog';
 import { Link, navigate, parseRoute, usePathname } from './lib/router';
 import { applyMeta, homeMeta } from './lib/seo';
@@ -37,11 +39,13 @@ export default function App() {
       <Navbar activeBrand={activeBrand} />
 
       {route.name === 'home' && <HomePage />}
-      {route.name === 'catalog' && (
-        <CatalogPage key={route.brand} brandSlug={route.brand} categorySlug={route.category} />
-      )}
-      {route.name === 'product' && <ProductRoute catalog={catalog} product={product} />}
-      {route.name === 'sitemap' && <SitemapPage />}
+      <Suspense fallback={<CatalogStatus title="Cargando…" />}>
+        {route.name === 'catalog' && (
+          <CatalogPage key={route.brand} brandSlug={route.brand} categorySlug={route.category} />
+        )}
+        {route.name === 'product' && <ProductRoute catalog={catalog} product={product} />}
+        {route.name === 'sitemap' && <SitemapPage />}
+      </Suspense>
       {route.name === 'not-found' && <NotFound />}
 
       <Footer />

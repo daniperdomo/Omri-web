@@ -205,7 +205,7 @@ export default function ProductDetailPage({ product }) {
                         aria-label={thumb.label}
                         title={thumb.label}
                       >
-                        <img src={thumb.image} alt={thumb.label} className="pdp-thumb-img" />
+                        <img src={thumb.image} alt={thumb.label} className="pdp-thumb-img" loading="lazy" decoding="async" />
                       </button>
                     );
                   })}
@@ -219,6 +219,8 @@ export default function ProductDetailPage({ product }) {
                     src={mainImage}
                     alt={`${product.title}${selectedColor ? ` - ${selectedColor.name}` : ''}`}
                     className="pdp-main-img"
+                    fetchPriority="high"
+                    decoding="async"
                   />
                 )}
 

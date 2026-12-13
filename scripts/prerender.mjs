@@ -5,17 +5,19 @@
 //
 // SITE_URL (opcional, recomendado): dominio público, p. ej. https://omri.com.ve.
 // WhatsApp solo muestra la imagen si su dirección es absoluta.
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { loadEnv } from 'vite';
 import { catalogMeta, homeMeta, productMeta, renderHeadTags, sitemapMeta } from '../src/lib/seo.js';
 
-const DIST = path.resolve('dist');
+const CF_ASSETS = path.resolve('.cloudflare/output/v1/workers/default/assets');
+const DIST = existsSync(path.join(CF_ASSETS, 'index.html')) ? CF_ASSETS : path.resolve('dist');
 const SEO_BLOCK = /<!-- seo -->[\s\S]*?<!-- \/seo -->/;
 
 const env = { ...loadEnv('production', process.cwd(), ''), ...process.env };
-const siteUrl = (env.SITE_URL || '').replace(/\/$/, '');
+const siteUrl = (env.SITE_URL || env.CF_PAGES_URL || '').replace(/\/$/, '');
 
 const bySortOrder = (a, b) => a.sort_order - b.sort_order;
 
@@ -110,7 +112,13 @@ async function main() {
 
   const list = pages(await fetchCatalog());
   for (const { route, meta } of list) {
-    const html = template.replace(SEO_BLOCK, `<!-- seo -->\n    ${renderHeadTags(meta, { siteUrl, path: route })}\n    <!-- /seo -->`);
+    let html = template.replace(SEO_BLOCK, `<!-- seo -->\n    ${renderHeadTags(meta, { siteUrl, path: route })}\n    <!-- /seo -->`);
+    if (route === '/') {
+      html = html.replace(
+        '</head>',
+        `    <link rel="preload" as="image" href="/slide1-hero.webp" type="image/webp" fetchpriority="high" />\n  </head>`,
+      );
+    }
     const dir = path.join(DIST, ...route.split('/').filter(Boolean));
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, 'index.html'), html);
@@ -122,9 +130,13 @@ async function main() {
       path.join(DIST, 'sitemap.xml'),
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
     );
+    await writeFile(
+      path.join(DIST, 'robots.txt'),
+      `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
+    );
   }
 
-  console.log(`[prerender] ${list.length} páginas con vista previa generadas en dist/.`);
+  console.log(`[prerender] ${list.length} páginas con vista previa generadas en ${path.relative(process.cwd(), DIST)}/.`);
 }
 
 main().catch((error) => {

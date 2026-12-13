@@ -7,14 +7,14 @@ const MOBILE_QUERY = '(max-width: 768px)';
 
 // Orden en filas: izquierda → derecha, luego segunda fila.
 const CATEGORIES = [
-  { id: 'g-shock', name: 'G-SHOCK', brand: 'casio', categories: ['G-SHOCK'], image: '/DW-5600UHR-1.png.avif', compact: true },
-  { id: 'vintage', name: 'Vintage', brand: 'casio', categories: ['Vintage'], image: '/A158WA-1.png.avif', compact: true },
-  { id: 'edifice', name: 'Edifice', brand: 'casio', categories: ['Edifice'], image: '/EFR-539D-1AV_Seq1.png.webp', compact: true },
+  { id: 'g-shock', name: 'G-SHOCK', brand: 'casio', categories: ['G-SHOCK'], image: '/DW-5600UHR-1.webp', compact: true },
+  { id: 'vintage', name: 'Vintage', brand: 'casio', categories: ['Vintage'], image: '/A158WA-1.webp', compact: true },
+  { id: 'edifice', name: 'Edifice', brand: 'casio', categories: ['Edifice'], image: '/EFR-539D-1AV_Seq1.webp', compact: true },
   { id: 'smartwatches', name: 'Smartwatches', brand: 'cubitt', categories: ['Smartwatches'], image: '/CT-VIVAP25.webp', compact: true },
   { id: 'termos', name: 'Termos', brand: 'cubitt', categories: ['Termos', 'Hidratación'], image: '/CTHB2400M-33.webp', compact: true },
-  { id: 'difusores', name: 'Difusores', brand: 'omri', categories: ['Difusores', 'Hogar', 'Lifestyle'], image: '/omri_diffuser.png', compact: true },
-  { id: 'cargadores', name: 'Cargadores', brand: 'omri', categories: ['Cargadores', 'Energía'], image: '/om-25ports.jpg' },
-  { id: 'cables', name: 'Cables', brand: 'omri', categories: ['Cables', 'Energía'], image: '/cables.jpg' },
+  { id: 'difusores', name: 'Difusores', brand: 'omri', categories: ['Difusores', 'Hogar', 'Lifestyle'], image: '/omri_diffuser.webp', compact: true },
+  { id: 'cargadores', name: 'Cargadores', brand: 'omri', categories: ['Cargadores', 'Energía'], image: '/om-25ports.webp' },
+  { id: 'cables', name: 'Cables', brand: 'omri', categories: ['Cables', 'Energía'], image: '/cables.webp' },
   { id: 'audifonos', name: 'Audífonos', brand: 'cubitt', categories: ['Audífonos', 'Audio'], image: '/CT-PWANC4V.webp' },
   { id: 'bocinas', name: 'Bocinas', brand: 'cubitt', categories: ['Bocinas', 'Audio'], image: '/CT-PWPRO2-2.webp' },
 ];
@@ -147,7 +147,7 @@ export default function CategoriesSection() {
           {CATEGORIES.map((card) => (
             <Link key={card.id} to={categoryPath(catalog, card)} className={`discover-card${card.compact ? ' discover-card--compact' : ''}`}>
               <span className="discover-card__media">
-                <img src={card.image} alt="" />
+                <img src={card.image} alt="" loading="lazy" decoding="async" />
               </span>
               <span className="discover-card__name">{card.name}</span>
             </Link>

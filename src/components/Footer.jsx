@@ -52,9 +52,11 @@ export default function Footer() {
         {/* Massive Omri Black Logo at the bottom */}
         <div className="footer-brand-logo-wrapper">
           <img
-            src="/logo-negro-omri.png"
+            src="/logo-negro-omri.webp"
             alt="Omri"
             className="footer-giant-logo"
+            loading="lazy"
+            decoding="async"
           />
         </div>
       </div>

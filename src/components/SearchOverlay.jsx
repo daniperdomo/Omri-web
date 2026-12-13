@@ -73,7 +73,7 @@ export default function SearchOverlay({ onClose }) {
                 <li key={product.id}>
                   <Link to={productPath(product)} className="search-result" onClick={onClose}>
                     <span className="search-result-img-box">
-                      {product.image && <img src={product.image} alt="" className="search-result-img" />}
+                      {product.image && <img src={product.image} alt="" className="search-result-img" loading="lazy" decoding="async" />}
                     </span>
                     <span className="search-result-info">
                       <span className="search-result-meta">

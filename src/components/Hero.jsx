@@ -5,27 +5,27 @@ const SLIDES = [
   {
     id: 1,
     alt: 'Modo Hero, siempre cerca',
-    bgImage: '/slide1-hero.png'
+    bgImage: '/slide1-hero.webp'
   },
   {
     id: 2,
     alt: 'Omri Hero Slide 2',
-    bgImage: '/slide2-hero.png'
+    bgImage: '/slide2-hero.webp'
   },
   {
     id: 3,
     alt: 'Omri Hero Slide 3',
-    bgImage: '/slide3-hero.png'
+    bgImage: '/slide3-hero.avif'
   },
   {
     id: 4,
     alt: 'Omri Hero Slide 4',
-    bgImage: '/slide4-hero.png'
+    bgImage: '/slide4-hero.webp'
   },
   {
     id: 5,
     alt: 'Omri Hero Slide 5',
-    bgImage: '/slide5-hero.png'
+    bgImage: '/slide5-hero.avif'
   }
 ];
 
@@ -73,6 +73,9 @@ export default function Hero() {
                   src={slide.bgImage}
                   alt={slide.alt}
                   className="hero-bg-img"
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={index === 0 ? 'high' : 'low'}
+                  decoding="async"
                 />
               )}
               {/* Product Image (Only rendered if no full bgImage is used) */}

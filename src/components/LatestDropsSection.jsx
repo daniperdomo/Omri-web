@@ -6,7 +6,7 @@ const DROPS = [
   {
     id: 1,
     title: 'Cargador Rápido Omri 25w',
-    image: '/recienllegado-omri.jpg',
+    image: '/recienllegado-omri.webp',
     url: '/producto/cargador-rapido-25w-omri'
   },
   {
@@ -50,6 +50,8 @@ export default function LatestDropsSection() {
                   src={drop.image}
                   alt={drop.title}
                   className="drop-img"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <h3 className="drop-title">{drop.title}</h3>
               </div>

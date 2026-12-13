@@ -34,6 +34,7 @@ export default function ProductCard({ product, color = null }) {
             alt={title}
             className="nike-product-img"
             loading="lazy"
+            decoding="async"
           />
         )}
       </div>

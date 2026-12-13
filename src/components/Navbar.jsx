@@ -201,12 +201,12 @@ export default function Navbar({ activeBrand = null }) {
         { group: 'Difusores', items: ['Almizcle Blanco', 'Rose and Oud', 'Cedro y Pachulí'] }
       ],
       products: {
-        'Cargador 25W': [{ id: 'om-c1', title: 'Cargador Omri 25W Fast Charge', sub: 'Power Delivery 3.0 Ultra Compacto', price: '$25', badge: 'FAST CHARGE', image: '/omri_charger.png' }],
-        'Cable usb-c a usb-c': [{ id: 'om-cb1', title: 'Cable Omri USB-C a USB-C 1.8m', sub: 'Nylon Trenzado Reforzado 100W PD', price: '$18', badge: 'REFORZADO', image: '/omri_charger.png' }],
-        'Cable usb-c a lightning': [{ id: 'om-cb2', title: 'Cable Omri USB-C a Lightning 1.2m', sub: 'Certificación MFi Carga Rápida', price: '$22', badge: 'MFI CERTIFIED', image: '/omri_charger.png' }],
-        'Almizcle Blanco': [{ id: 'om-d1', title: 'Difusor Cerámico Almizcle Blanco', sub: 'Aromaterapia Ultrasónica 300ml', price: '$45', badge: 'ESENCIAL', image: '/omri_diffuser.png' }],
-        'Rose and Oud': [{ id: 'om-d2', title: 'Difusor Luxury Rose & Oud', sub: 'Edición Premium Aceite Orgánico', price: '$52', badge: 'LUXURY', image: '/omri_diffuser.png' }],
-        'Cedro y Pachulí': [{ id: 'om-d3', title: 'Difusor Botánico Cedro & Pachulí', sub: 'Aroma Relajante de Interiores', price: '$48', badge: 'BOTÁNICO', image: '/omri_diffuser.png' }]
+        'Cargador 25W': [{ id: 'om-c1', title: 'Cargador Omri 25W Fast Charge', sub: 'Power Delivery 3.0 Ultra Compacto', price: '$25', badge: 'FAST CHARGE', image: '/omri_charger.webp' }],
+        'Cable usb-c a usb-c': [{ id: 'om-cb1', title: 'Cable Omri USB-C a USB-C 1.8m', sub: 'Nylon Trenzado Reforzado 100W PD', price: '$18', badge: 'REFORZADO', image: '/omri_charger.webp' }],
+        'Cable usb-c a lightning': [{ id: 'om-cb2', title: 'Cable Omri USB-C a Lightning 1.2m', sub: 'Certificación MFi Carga Rápida', price: '$22', badge: 'MFI CERTIFIED', image: '/omri_charger.webp' }],
+        'Almizcle Blanco': [{ id: 'om-d1', title: 'Difusor Cerámico Almizcle Blanco', sub: 'Aromaterapia Ultrasónica 300ml', price: '$45', badge: 'ESENCIAL', image: '/omri_diffuser.webp' }],
+        'Rose and Oud': [{ id: 'om-d2', title: 'Difusor Luxury Rose & Oud', sub: 'Edición Premium Aceite Orgánico', price: '$52', badge: 'LUXURY', image: '/omri_diffuser.webp' }],
+        'Cedro y Pachulí': [{ id: 'om-d3', title: 'Difusor Botánico Cedro & Pachulí', sub: 'Aroma Relajante de Interiores', price: '$48', badge: 'BOTÁNICO', image: '/omri_diffuser.webp' }]
       }
     }
   };
@@ -243,7 +243,7 @@ export default function Navbar({ activeBrand = null }) {
       <div className="navbar-container">
         <div className="navbar-left-group">
           <Link to="/" className="navbar-logo-link" aria-label="Omri Inicio" onClick={closeAllMenus}>
-            <img src="/isotipo-negro-omri.png" alt="Omri" className="omri-isotipo-img" />
+            <img src="/isotipo-negro-omri.png" alt="Omri" className="omri-isotipo-img" decoding="async" />
           </Link>
 
           <nav className="nav-full-height nav-desktop" aria-label="Categorías principales">

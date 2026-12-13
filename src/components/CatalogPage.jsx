@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { ChevronDown, ChevronUp, ArrowRight, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from './ProductCard';
+import { CatalogStatus } from './CatalogStatus';
 import { availabilityOf, defaultVariant } from '../lib/availability';
 import { useCatalog } from '../lib/catalog';
 import { Link, catalogPath, navigate } from '../lib/router';
@@ -52,21 +53,7 @@ function catalogCards(products, brandKey) {
   });
 }
 
-export function CatalogStatus({ title, description, action }) {
-  return (
-    <main className="catalog-page-wrapper">
-      <section className="catalog-content-section">
-        <div className="catalog-container">
-          <div className="catalog-empty-state">
-            <h3 className="empty-title">{title}</h3>
-            {description && <p className="empty-desc">{description}</p>}
-            {action}
-          </div>
-        </div>
-      </section>
-    </main>
-  );
-}
+export { CatalogStatus };
 
 export default function CatalogPage(props) {
   const catalog = useCatalog();

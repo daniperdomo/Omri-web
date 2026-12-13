@@ -12,9 +12,11 @@ export default function ShowcaseSection() {
           <div className="showcase-card showcase-card-large">
             <div className="showcase-img-box">
               <img
-                src="/omripower.jpg?v=2"
+                src="/omripower.webp"
                 alt="Omri Power cargando un teléfono y audífonos"
                 className="showcase-img"
+                loading="lazy"
+                decoding="async"
               />
             </div>
             <div className="showcase-info">
@@ -33,9 +35,11 @@ export default function ShowcaseSection() {
           <div className="showcase-card showcase-card-middle">
             <div className="showcase-img-box showcase-img-box-square">
               <img
-                src="/GA-010-1A_wrist.jpg.avif"
+                src="/GA-010-1A_wrist.webp"
                 alt="Casio G-SHOCK GA-010 en la muñeca"
                 className="showcase-img"
+                loading="lazy"
+                decoding="async"
               />
             </div>
             <div className="showcase-info">
@@ -56,9 +60,11 @@ export default function ShowcaseSection() {
           <div className="showcase-card showcase-card-right">
             <div className="showcase-img-box showcase-img-box-pop">
               <img
-                src="/vivap2.png"
+                src="/vivap2.webp"
                 alt="Smartwatch Cubitt Viva Pro 2"
                 className="showcase-img"
+                loading="lazy"
+                decoding="async"
               />
             </div>
             <div className="showcase-info">
