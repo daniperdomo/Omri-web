@@ -89,27 +89,32 @@ function mapProduct(product, category, rate) {
   };
 }
 
+async function fetchBcvRate() {
+  try {
+    const res = await fetch('/api/bcv');
+    if (!res.ok) return null;
+    const data = await res.json();
+    const rate = Number(data?.rate);
+    return Number.isFinite(rate) && rate > 0 ? rate : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchCatalog() {
   if (!client) throw new Error('La conexión con la base de datos no está configurada.');
 
-  const [brandsRes, categoriesRes, productsRes, rateRes] = await Promise.all([
+  const [brandsRes, categoriesRes, productsRes, rate] = await Promise.all([
     client.from('brands').select('id, slug, name, logo_url, tagline, description').order('sort_order').order('name'),
     client.from('categories').select('id, brand_id, slug, name').order('sort_order').order('name'),
     fetchProducts(VARIANT_COLUMNS).then((res) =>
       res.error?.code === UNDEFINED_COLUMN ? fetchProducts(LEGACY_VARIANT_COLUMNS) : res,
     ),
-    client
-      .from('exchange_rates')
-      .select('rate_ves')
-      .lte('effective_at', new Date().toISOString())
-      .order('effective_at', { ascending: false })
-      .limit(1),
+    fetchBcvRate(),
   ]);
 
-  const failed = [brandsRes, categoriesRes, productsRes, rateRes].find((res) => res.error);
+  const failed = [brandsRes, categoriesRes, productsRes].find((res) => res.error);
   if (failed) throw failed.error;
-
-  const rate = rateRes.data[0] ? Number(rateRes.data[0].rate_ves) : null;
 
   const brands = {};
   const brandById = {};

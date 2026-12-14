@@ -68,15 +68,27 @@ function metaTags(meta, { siteUrl, path }) {
 }
 
 export function renderHeadTags(meta, options = {}) {
+  const canonicalUrl = options.siteUrl && options.path != null ? absoluteUrl(options.path, options.siteUrl) : null;
   const tags = metaTags(meta, options).map(
     ([attr, key, content]) => `<meta ${attr}="${key}" content="${escapeHtml(content)}" />`,
   );
+  if (canonicalUrl) tags.unshift(`<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`);
   return [`<title>${escapeHtml(meta.title)}</title>`, ...tags].join('\n    ');
 }
 
 export function applyMeta(meta) {
   document.title = meta.title;
   const options = { siteUrl: window.location.origin, path: window.location.pathname };
+  const canonicalUrl = absoluteUrl(options.path, options.siteUrl);
+  if (canonicalUrl) {
+    let link = document.head.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.setAttribute('rel', 'canonical');
+      document.head.appendChild(link);
+    }
+    link.setAttribute('href', canonicalUrl);
+  }
   for (const [attr, key, content] of metaTags(meta, options)) {
     let element = document.head.querySelector(`meta[${attr}="${key}"]`);
     if (!element) {

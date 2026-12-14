@@ -1,7 +1,10 @@
 import React from 'react';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, whatsappUrl } from '../lib/contact';
 import { Link } from '../lib/router';
 
 export default function Footer() {
+  const whatsappHref = whatsappUrl();
+
   return (
     <footer className="omri-footer">
       <div className="footer-container">
@@ -31,7 +34,16 @@ export default function Footer() {
             <h4 className="footer-col-title">Asistencia</h4>
             <ul className="footer-links">
               <li><a href="#garantia">Garantía & Devoluciones</a></li>
-              <li><a href="#contacto">Contáctanos</a></li>
+              <li>
+                <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                  WhatsApp
+                </a>
+              </li>
+              <li>
+                <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+                  Instagram ({INSTAGRAM_HANDLE})
+                </a>
+              </li>
             </ul>
           </div>
         </div>
@@ -52,7 +64,7 @@ export default function Footer() {
         {/* Massive Omri Black Logo at the bottom */}
         <div className="footer-brand-logo-wrapper">
           <img
-            src="/logo-negro-omri.webp"
+            src="/logo-negro-omri.png"
             alt="Omri"
             className="footer-giant-logo"
             loading="lazy"

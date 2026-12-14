@@ -5,6 +5,7 @@ import ShowcaseSection from './components/ShowcaseSection';
 import LatestDropsSection from './components/LatestDropsSection';
 import CategoriesSection from './components/CategoriesSection';
 import { CatalogStatus } from './components/CatalogStatus';
+import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
 
 const CatalogPage = lazy(() => import('./components/CatalogPage'));
@@ -38,15 +39,17 @@ export default function App() {
     <div className="app-container">
       <Navbar activeBrand={activeBrand} />
 
-      {route.name === 'home' && <HomePage />}
-      <Suspense fallback={<CatalogStatus title="Cargando…" />}>
-        {route.name === 'catalog' && (
-          <CatalogPage key={route.brand} brandSlug={route.brand} categorySlug={route.category} />
-        )}
-        {route.name === 'product' && <ProductRoute catalog={catalog} product={product} />}
-        {route.name === 'sitemap' && <SitemapPage />}
-      </Suspense>
-      {route.name === 'not-found' && <NotFound />}
+      <ErrorBoundary resetKey={pathname}>
+        {route.name === 'home' && <HomePage />}
+        <Suspense fallback={<CatalogStatus title="Cargando…" />}>
+          {route.name === 'catalog' && (
+            <CatalogPage key={route.brand} brandSlug={route.brand} categorySlug={route.category} />
+          )}
+          {route.name === 'product' && <ProductRoute catalog={catalog} product={product} />}
+          {route.name === 'sitemap' && <SitemapPage />}
+        </Suspense>
+        {route.name === 'not-found' && <NotFound />}
+      </ErrorBoundary>
 
       <Footer />
     </div>

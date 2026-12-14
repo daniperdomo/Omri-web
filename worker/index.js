@@ -1,6 +1,19 @@
+import { productMeta, renderHeadTags } from '../src/lib/seo.js';
+
 const PREVIEW_COOKIE = 'omri_preview';
 const PREVIEW_TOKEN = 'omri-9x4k2m';
-const PUBLIC_ASSETS = new Set(['/isotipo-negro-omri.png', '/logo-negro-omri.webp', '/favicon.ico']);
+const PUBLIC_ASSETS = new Set(['/isotipo-negro-omri.png', '/logo-negro-omri.png', '/favicon.ico']);
+const BCV_API_URL = 'https://ve.dolarapi.com/v1/dolares/oficial';
+const BCV_CACHE_TTL_SECONDS = 1800; // 30 minutos
+const SEO_CACHE_TTL_SECONDS = 1800; // 30 minutos para vistas previas de bots
+const SITEMAP_CACHE_TTL_SECONDS = 3600; // 1 hora para sitemap.xml
+const CANONICAL_ORIGIN = 'https://omrivzla.com';
+const SEO_BLOCK = /<!-- seo -->[\s\S]*?<!-- \/seo -->/;
+const PREVIEW_BOT_RE =
+  /whatsapp|facebookexternalhit|facebot|instagram|twitterbot|telegrambot|slackbot|discordbot|linkedinbot|pinterest|googlebot|bingbot|applebot|duckduckbot|yandex|baiduspider|embedly|vkshare|skypeuripreview|meta-externalagent/i;
+
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 const COMING_SOON_HTML = `<!doctype html>
 <html lang="es">
@@ -109,7 +122,7 @@ const COMING_SOON_HTML = `<!doctype html>
       <h1>Trabajo en proceso</h1>
 
       <div class="omri-logo-wrap">
-        <img src="/logo-negro-omri.webp" alt="Omri" class="omri-logo" />
+        <img src="/logo-negro-omri.png" alt="Omri" class="omri-logo" />
       </div>
 
       <div class="worker-scene" aria-label="Muñeco navideño trabajando con taladro">
@@ -178,9 +191,248 @@ function hasPreviewCookie(request) {
     .some((part) => part.trim() === `${PREVIEW_COOKIE}=${PREVIEW_TOKEN}`);
 }
 
+async function handleBcvRate(request, ctx) {
+  if (request.method !== 'GET') {
+    return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET' } });
+  }
+
+  const cache = caches.default;
+  const cacheKey = new Request('https://omrivzla.com/api/bcv', { method: 'GET' });
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const upstream = await fetch(BCV_API_URL, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+      cf: { cacheTtl: BCV_CACHE_TTL_SECONDS, cacheEverything: true },
+    });
+    if (!upstream.ok) throw new Error(`HTTP ${upstream.status}`);
+
+    const payload = await upstream.json();
+    const rate = Number(payload?.promedio);
+    if (!Number.isFinite(rate) || rate <= 0) throw new Error('Invalid rate payload');
+
+    const response = Response.json(
+      {
+        rate,
+        updatedAt: payload.fechaActualizacion ?? null,
+        source: 'BCV',
+      },
+      {
+        headers: {
+          'Cache-Control': `public, max-age=${BCV_CACHE_TTL_SECONDS}, stale-while-revalidate=86400`,
+          'X-Content-Type-Options': 'nosniff',
+        },
+      },
+    );
+
+    ctx?.waitUntil(cache.put(cacheKey, response.clone()));
+    return response;
+  } catch {
+    return Response.json(
+      { rate: null, error: 'No se pudo obtener la tasa BCV' },
+      {
+        status: 502,
+        headers: {
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      },
+    );
+  }
+}
+
+function isPreviewBot(request) {
+  return PREVIEW_BOT_RE.test(request.headers.get('User-Agent') || '');
+}
+
+async function supabaseGet(restPath) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${restPath}`, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+const bySortOrder = (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0);
+
+function pickProductImage(product, colorId) {
+  const variants = [...(product.product_variants || [])].sort(bySortOrder);
+  const chosen = (colorId && variants.find((v) => v.id === colorId)) || variants[0];
+  if (!chosen) return null;
+  const images = [...(chosen.product_images || [])].sort(bySortOrder);
+  return (images.find((img) => img.is_primary) || images[0])?.url ?? null;
+}
+
+function withNoindex(response, noindex) {
+  if (!noindex) return response;
+  const headers = new Headers(response.headers);
+  headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function handleBotProductSeo(request, env, ctx, url, rawSlug, { isLocal, noindex }) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+
+  let slug;
+  try {
+    slug = decodeURIComponent(rawSlug);
+  } catch {
+    slug = rawSlug;
+  }
+
+  const colorId = url.searchParams.get('color') || '';
+  const shouldCache = !isLocal && !noindex;
+  const cache = caches.default;
+  const cacheUrl = new URL(`/__seo/producto/${encodeURIComponent(slug)}`, CANONICAL_ORIGIN);
+  if (colorId) cacheUrl.searchParams.set('color', colorId);
+  const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+
+  if (shouldCache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+  }
+
+  const select =
+    'slug,title,description,price_usd,categories(name,brands(name)),product_variants(id,sort_order,product_images(url,sort_order,is_primary))';
+  const rows = await supabaseGet(
+    `products?slug=eq.${encodeURIComponent(slug)}&select=${encodeURIComponent(select)}&limit=1`,
+  );
+  const product = rows?.[0];
+  if (!product) return null;
+
+  const baseRes = await env.ASSETS.fetch(new Request(new URL('/', url.origin), { method: 'GET' }));
+  if (!baseRes.ok) return null;
+  const template = await baseRes.text();
+  if (!SEO_BLOCK.test(template)) return null;
+
+  const siteUrl = isLocal ? url.origin : CANONICAL_ORIGIN;
+  const brandName = product.categories?.brands?.name || product.categories?.name || 'Omri';
+  const meta = productMeta({
+    title: product.title,
+    brandName,
+    price: Number(product.price_usd),
+    description: product.description,
+    image: pickProductImage(product, colorId),
+  });
+  const html = template.replace(
+    SEO_BLOCK,
+    `<!-- seo -->\n    ${renderHeadTags(meta, { siteUrl, path: `/producto/${product.slug}` })}\n    <!-- /seo -->`,
+  );
+
+  const headers = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': `public, max-age=${SEO_CACHE_TTL_SECONDS}, stale-while-revalidate=86400`,
+    'X-Content-Type-Options': 'nosniff',
+  });
+  if (noindex) headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+  const response = new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
+  if (shouldCache && request.method === 'GET') {
+    ctx?.waitUntil(cache.put(cacheKey, response.clone()));
+  }
+  return response;
+}
+
+async function handleDynamicSitemap(request, ctx, url, { isLocal, noindex }) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+
+  const shouldCache = !isLocal && !noindex;
+  const cache = caches.default;
+  const cacheKey = new Request(`${CANONICAL_ORIGIN}/sitemap.xml`, { method: 'GET' });
+
+  if (shouldCache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+  }
+
+  const [brands, categories, products] = await Promise.all([
+    supabaseGet('brands?select=id,slug&order=sort_order,name'),
+    supabaseGet('categories?select=id,brand_id,slug&order=sort_order,name'),
+    supabaseGet('products?select=slug,category_id'),
+  ]);
+  if (!brands || !categories || !products) return null;
+
+  const siteUrl = isLocal ? url.origin : CANONICAL_ORIGIN;
+  const brandById = new Map(brands.map((b) => [b.id, b]));
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const routes = ['/', '/mapa-del-sitio'];
+
+  for (const brand of brands) routes.push(`/${brand.slug}`);
+  for (const category of categories) {
+    const brand = brandById.get(category.brand_id);
+    if (brand) routes.push(`/${brand.slug}/${category.slug}`);
+  }
+  for (const product of products) {
+    const brand = brandById.get(categoryById.get(product.category_id)?.brand_id);
+    if (brand) routes.push(`/producto/${product.slug}`);
+  }
+
+  const urls = routes.map((route) => `  <url><loc>${siteUrl}${encodeURI(route)}</loc></url>`).join('\n');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+
+  const headers = new Headers({
+    'Content-Type': 'application/xml; charset=utf-8',
+    'Cache-Control': `public, max-age=${SITEMAP_CACHE_TTL_SECONDS}, stale-while-revalidate=86400`,
+    'X-Content-Type-Options': 'nosniff',
+  });
+  if (noindex) headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+  const response = new Response(request.method === 'HEAD' ? null : xml, { status: 200, headers });
+  if (shouldCache && request.method === 'GET') {
+    ctx?.waitUntil(cache.put(cacheKey, response.clone()));
+  }
+  return response;
+}
+
+async function serveApp(request, env, ctx, url, options) {
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    if (url.pathname === '/sitemap.xml') {
+      const sitemapRes = await handleDynamicSitemap(request, ctx, url, options);
+      if (sitemapRes) return sitemapRes;
+    }
+
+    const productMatch = url.pathname.match(/^\/producto\/([^/]+)\/?$/);
+    if (productMatch && isPreviewBot(request)) {
+      const seoRes = await handleBotProductSeo(request, env, ctx, url, productMatch[1], options);
+      if (seoRes) return seoRes;
+    }
+  }
+
+  const response = await env.ASSETS.fetch(request);
+  return withNoindex(response, options.noindex);
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    // Redirección canónica: www.omrivzla.com → omrivzla.com (301)
+    if (url.hostname === 'www.omrivzla.com') {
+      url.hostname = 'omrivzla.com';
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 301);
+    }
+
+    // Endpoint propio de tasa oficial BCV (cacheado en Cloudflare)
+    if (url.pathname === '/api/bcv') {
+      return handleBcvRate(request, ctx);
+    }
 
     // Enlace oculto para activar el modo preview privado en este navegador
     if (url.pathname === `/__preview/${PREVIEW_TOKEN}`) {
@@ -206,16 +458,15 @@ export default {
       });
     }
 
+    // En desarrollo local (localhost / 127.0.0.1) servir la web real directamente
+    const isLocal = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    if (isLocal) {
+      return serveApp(request, env, ctx, url, { isLocal: true, noindex: false });
+    }
+
     // Si tiene la cookie privada o pide el logo/isotipo/favicon, servir el sitio real
     if (hasPreviewCookie(request) || PUBLIC_ASSETS.has(url.pathname)) {
-      const response = await env.ASSETS.fetch(request);
-      const headers = new Headers(response.headers);
-      headers.set('X-Robots-Tag', 'noindex, nofollow');
-      return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-      });
+      return serveApp(request, env, ctx, url, { isLocal: false, noindex: true });
     }
 
     // Visitantes públicos: pantalla de "Trabajo en proceso"

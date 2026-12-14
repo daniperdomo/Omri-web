@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { useCatalog } from '../lib/catalog';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, whatsappUrl } from '../lib/contact';
 import { Link, catalogPath } from '../lib/router';
 import { applyMeta, sitemapMeta } from '../lib/seo';
 
@@ -10,7 +11,13 @@ function SitemapGroup({ label, items }) {
       <ul className="sitemap-links">
         {items.map((item) => (
           <li key={item.to + item.label}>
-            {item.hash ? <a href={item.to}>{item.label}</a> : <Link to={item.to}>{item.label}</Link>}
+            {item.external ? (
+              <a href={item.to} target="_blank" rel="noopener noreferrer">{item.label}</a>
+            ) : item.hash ? (
+              <a href={item.to}>{item.label}</a>
+            ) : (
+              <Link to={item.to}>{item.label}</Link>
+            )}
           </li>
         ))}
       </ul>
@@ -20,6 +27,7 @@ function SitemapGroup({ label, items }) {
 
 export default function SitemapPage() {
   const catalog = useCatalog();
+  const whatsappHref = whatsappUrl();
 
   useEffect(() => applyMeta(sitemapMeta()), []);
 
@@ -75,7 +83,8 @@ export default function SitemapPage() {
             label="Asistencia"
             items={[
               { label: 'Garantía & Devoluciones', to: '#garantia', hash: true },
-              { label: 'Contáctanos', to: '#contacto', hash: true },
+              { label: 'WhatsApp', to: whatsappHref, external: true },
+              { label: `Instagram (${INSTAGRAM_HANDLE})`, to: INSTAGRAM_URL, external: true },
               { label: 'Términos de uso', to: '#terminos', hash: true },
               { label: 'Política de privacidad', to: '#privacidad', hash: true },
             ]}

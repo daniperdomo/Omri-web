@@ -12,6 +12,7 @@
   --hero-bg-gradient: radial-gradient(circle at 75% 50%, #242428 0%, #131316 65%, #0A0A0C 100%);
   --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-smooth: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  --radius-btn: 10px;
   --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -23,7 +24,7 @@
 
 body {
   font-family: var(--font-family);
-  background-color: var(--bg-light);
+  background-color: var(--bg-white);
   color: var(--text-dark);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -235,7 +236,7 @@ button {
   top: var(--nav-height);
   left: 0;
   right: 0;
-  background-color: var(--bg-light);
+  background-color: var(--bg-white);
   border-bottom: 1px solid rgba(28, 28, 28, 0.08);
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.1);
   z-index: 999;
@@ -497,12 +498,12 @@ button {
 }
 
 .tree-sub-item:hover {
-  color: var(--omri-cream);
+  color: var(--omri-black);
   background: transparent;
 }
 
 .tree-sub-item.active {
-  color: var(--omri-cream);
+  color: var(--omri-black);
   font-weight: 600;
   background: transparent;
   border: none;
@@ -525,23 +526,22 @@ button {
 }
 
 .mega-product-card {
-  background-color: #FFFFFF;
+  background-color: #F4F5F6;
   border-radius: 12px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.2s ease, background-color 0.2s ease;
   text-decoration: none;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  border: none;
+  box-shadow: none;
 }
 
 .mega-product-card:hover {
-  transform: translateY(-4px);
-  background-color: #FFFFFF;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
-  border-color: rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+  background-color: #ECEEF0;
+  box-shadow: none;
 }
 
 .card-img-wrapper {
@@ -557,6 +557,7 @@ button {
   max-height: 100%;
   max-width: 100%;
   object-fit: contain;
+  mix-blend-mode: multiply;
   transition: transform 0.3s ease;
 }
 
@@ -705,23 +706,22 @@ button {
 }
 
 .featured-product-card {
-  background-color: #FFFFFF;
+  background-color: #F4F5F6;
   border-radius: 12px;
   padding: 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   text-decoration: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+  border: none;
+  box-shadow: none;
 }
 
 .featured-product-card:hover {
-  transform: translateY(-4px);
-  background-color: #FFFFFF;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
-  border-color: rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+  background-color: #ECEEF0;
+  box-shadow: none;
 }
 
 .featured-card-img-wrapper {
@@ -736,6 +736,7 @@ button {
   max-height: 100%;
   max-width: 100%;
   object-fit: contain;
+  mix-blend-mode: multiply;
   transition: transform 0.3s ease;
 }
 
@@ -798,6 +799,152 @@ button {
 /* ==========================================================================
    HERO SECTION STYLES (OMRI LUXURY TECH)
    ========================================================================== */
+/* ==========================================================================
+   EDITORIAL 1 + 2 HERO SECTION (FULL-BLEED CASIO-INSPIRED LAYOUT)
+   ========================================================================== */
+.hero-editorial {
+  background-color: var(--bg-white);
+  padding: 0;
+}
+
+.hero-editorial__container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.hero-editorial__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+
+.hero-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border-radius: 0;
+  background-color: #141416;
+  color: #FFFFFF;
+  text-decoration: none;
+}
+
+.hero-tile--primary {
+  height: clamp(380px, 56vh, 520px);
+}
+
+.hero-tile--secondary {
+  height: clamp(300px, 44vh, 400px);
+}
+
+.hero-tile__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-tile:hover .hero-tile__img {
+  transform: scale(1.03);
+}
+
+.hero-tile__content {
+  position: relative;
+  z-index: 1;
+  padding: 44px 56px;
+  max-width: clamp(240px, 27vw, 360px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hero-tile__title {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+  color: #FFFFFF;
+}
+
+.hero-tile--primary .hero-tile__title {
+  font-size: clamp(26px, 2.7vw, 38px);
+}
+
+.hero-tile__subtitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.hero-tile__link {
+  margin-top: 22px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1.5px;
+  transition: opacity var(--transition-fast);
+}
+
+.hero-tile:hover .hero-tile__link {
+  opacity: 0.65;
+}
+
+.hero-tile--light .hero-tile__title,
+.hero-tile--light .hero-tile__subtitle,
+.hero-tile--light .hero-tile__link {
+  color: var(--omri-black);
+}
+
+@media (max-width: 1024px) {
+  .hero-tile--primary {
+    height: 380px;
+  }
+
+  .hero-tile--secondary {
+    height: 300px;
+  }
+
+  .hero-tile__content {
+    padding: 28px 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-editorial__row {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-tile--primary {
+    height: 320px;
+  }
+
+  .hero-tile--secondary {
+    height: 260px;
+  }
+
+  .hero-tile__content {
+    padding: 24px 20px;
+  }
+}
+
+/* ==========================================================================
+   LEGACY HERO SLIDER STYLES (kept for reference if needed)
+   ========================================================================== */
 .hero-section {
   position: relative;
   width: calc(100% - 32px);
@@ -809,6 +956,14 @@ button {
 }
 
 /* Every slide fills the rounded hero frame and is clipped to it. */
+.hero-slide-link {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
 .hero-bg-img {
   position: absolute;
   inset: 0;
@@ -959,7 +1114,7 @@ button {
   font-weight: 700;
   font-size: 15px;
   padding: 14px 32px;
-  border-radius: 12px;
+  border-radius: var(--radius-btn);
   transition: all var(--transition-fast);
   box-shadow: 0 4px 14px rgba(229, 213, 184, 0.2);
 }
@@ -1174,7 +1329,7 @@ button {
    ========================================================================== */
 .unified-showcase-flow {
   position: relative;
-  background-color: var(--bg-light);
+  background-color: var(--bg-white);
   overflow: hidden;
   border-bottom: none;
 }
@@ -1664,51 +1819,60 @@ button {
 }
 
 /* ==========================================================================
-   PRODUCT DETAIL PAGE (PDP) — GIGANTIC UNIFIED MODAL CANVAS (REFERENCE STYLE)
+   PRODUCT DETAIL PAGE (PDP) — FLAT EDITORIAL WHITE CANVAS
    ========================================================================== */
 .pdp-page-wrapper {
-  background-color: #ECECEC;
+  background-color: var(--bg-white);
   min-height: 100vh;
-  padding: 24px 24px 80px;
+  padding: 28px 0 88px;
 }
 
 .pdp-page-container {
-  max-width: 1560px;
+  max-width: 1440px;
   width: 100%;
   margin: 0 auto;
-  padding: 0;
+  padding: 0 56px;
+}
+
+/* Top bar: back + breadcrumbs (left-aligned, Adidas style) */
+.pdp-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
 }
 
 /* Back button */
 .pdp-back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 500;
-  color: #555555;
+  color: var(--omri-black);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   background: none;
   border: none;
   cursor: pointer;
-  margin-bottom: 20px;
-  padding: 8px 16px;
-  border-radius: 99px;
-  transition: all var(--transition-fast);
+  margin: 0;
+  padding: 0;
+  transition: opacity var(--transition-fast);
 }
 
 .pdp-back-btn:hover {
-  color: #111111;
-  background-color: rgba(0, 0, 0, 0.05);
-  transform: translateX(-2px);
+  opacity: 0.6;
 }
 
-/* ── GIGANTIC UNIFIED CONTAINER (The "Modal" Card) ── */
+/* ── MAIN PRODUCT LAYOUT (Integrated directly on white page) ── */
 .pdp-giant-card {
-  background-color: #FFFFFF;
-  border-radius: 40px;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  box-shadow: 0 10px 48px rgba(0, 0, 0, 0.06);
-  padding: 64px 72px 72px;
+  background-color: transparent;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  padding: 0;
   position: relative;
   width: 100%;
 }
@@ -1721,12 +1885,14 @@ button {
   align-items: start;
 }
 
-/* ── LEFT COLUMN: Giant Gallery (Vertical thumbnails on left, main image on right) ── */
+/* ── LEFT COLUMN: Sticky Gallery (Vertical thumbnails on left, main image on right) ── */
 .pdp-gallery-col {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
   gap: 24px;
+  position: sticky;
+  top: calc(var(--nav-height) + 28px);
 }
 
 /* Vertical Thumbnails Column to the left of the main image */
@@ -1741,8 +1907,8 @@ button {
   width: 64px;
   height: 64px;
   border: 1.5px solid transparent;
-  background-color: transparent;
-  padding: 4px;
+  background-color: #F4F5F6;
+  padding: 6px;
   cursor: pointer;
   position: relative;
   border-radius: 10px;
@@ -1761,7 +1927,7 @@ button {
 .pdp-thumb-btn.active {
   border-color: #111827;
   box-shadow: 0 0 0 1px #111827;
-  background-color: #FAFAFA;
+  background-color: #F4F5F6;
 }
 
 .pdp-thumb-img {
@@ -1769,6 +1935,7 @@ button {
   height: 100%;
   object-fit: contain;
   border-radius: 6px;
+  mix-blend-mode: multiply;
 }
 
 .pdp-main-image-surface {
@@ -1777,23 +1944,24 @@ button {
   width: 100%;
   aspect-ratio: 1 / 1;
   max-height: 600px;
-  background-color: transparent;
+  background-color: #F4F5F6;
   border: none;
-  border-radius: 0;
+  border-radius: 16px;
   box-shadow: none;
-  overflow: visible;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  padding: 32px;
   position: relative;
 }
 
 .pdp-main-img {
   width: 100%;
   height: 100%;
-  max-height: 580px;
+  max-height: 540px;
   object-fit: contain;
+  mix-blend-mode: multiply;
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1936,6 +2104,7 @@ button {
 .pdp-swatch-circle {
   width: 26px;
   height: 26px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.15);
   cursor: pointer;
@@ -1989,7 +2158,7 @@ button {
   align-items: center;
   gap: 0;
   background-color: #F3F4F6;
-  border-radius: 99px;
+  border-radius: var(--radius-btn);
   overflow: hidden;
   height: 42px;
   padding: 0 4px;
@@ -2007,7 +2176,7 @@ button {
   background: none;
   border: none;
   cursor: pointer;
-  border-radius: 50%;
+  border-radius: 7px;
   transition: background-color 0.15s ease;
   line-height: 1;
 }
@@ -2040,7 +2209,7 @@ button {
 .pdp-btn-primary {
   width: 100%;
   height: 52px;
-  border-radius: 99px;
+  border-radius: var(--radius-btn);
   background-color: var(--omri-cream);
   color: var(--omri-black);
   font-size: 15px;
@@ -2105,7 +2274,7 @@ button {
 .pdp-btn-secondary {
   width: 100%;
   height: 48px;
-  border-radius: 99px;
+  border-radius: var(--radius-btn);
   background-color: transparent;
   color: #374151;
   font-size: 14.5px;
@@ -2154,81 +2323,47 @@ button {
   width: 100%;
 }
 
-/* ── TRUST & POLICIES HORIZONTAL STRIP (Left to Right) ── */
-.pdp-trust-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
-  padding: 4px 0;
-  width: 100%;
-}
-
-.pdp-trust-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.pdp-trust-icon-box {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background-color: #F4F4F6;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #1F2937;
-  flex-shrink: 0;
-  transition: transform 0.2s ease, background-color 0.2s ease;
-}
-
-.pdp-trust-card:hover .pdp-trust-icon-box {
-  background-color: #EAEAEF;
-  transform: translateY(-1px);
-}
-
-.pdp-trust-content {
+/* ── COMPACT EDITORIAL TRUST LIST (No gray boxes) ── */
+.pdp-trust-list {
+  list-style: none;
+  margin: 4px 0 24px;
+  padding: 20px 0 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 11px;
 }
 
-.pdp-trust-title {
-  font-size: 14.5px;
-  font-weight: 600;
-  color: #111827;
-  letter-spacing: -0.01em;
-  margin: 0;
-}
-
-.pdp-trust-desc {
+.pdp-trust-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   font-size: 13px;
-  font-weight: 400;
-  color: #6B7280;
   line-height: 1.45;
-  margin: 0;
+  color: #555558;
 }
 
-/* ── ACCORDIONS ROW (Left to Right Side-by-Side: Features on Left, Specs on Right) ── */
-.pdp-accordions-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 28px;
-  align-items: start;
+.pdp-trust-item strong {
+  color: var(--omri-black);
+  font-weight: 600;
+}
+
+.pdp-trust-icon {
+  color: var(--omri-black);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ── MINIMAL EDITORIAL ACCORDIONS (Hairline dividers, no boxes) ── */
+.pdp-accordions {
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-.pdp-accordion-card {
-  border: 1px solid rgba(0, 0, 0, 0.07);
-  border-radius: 20px;
-  background-color: #FAFAFB;
-  padding: 20px 24px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.pdp-accordion-card:hover {
-  border-color: rgba(0, 0, 0, 0.12);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+.pdp-accordion-item {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
 }
 
 .pdp-accordion-trigger {
@@ -2239,45 +2374,30 @@ button {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px 0;
+  padding: 18px 0;
   text-align: left;
   transition: opacity 0.2s ease;
 }
 
 .pdp-accordion-trigger:hover {
-  opacity: 0.85;
+  opacity: 0.65;
 }
 
-.pdp-accordion-title-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 15.5px;
+.pdp-accordion-title {
+  font-size: 15px;
   font-weight: 600;
-  color: #111827;
-}
-
-.pdp-accordion-icon {
-  color: #4B5563;
-  flex-shrink: 0;
+  color: var(--omri-black);
+  letter-spacing: -0.01em;
 }
 
 .pdp-accordion-chevron {
-  color: #6B7280;
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+  color: var(--omri-black);
   flex-shrink: 0;
 }
 
-.pdp-accordion-chevron.open {
-  transform: rotate(180deg);
-  color: #111827;
-}
-
 .pdp-accordion-content {
-  padding-top: 16px;
-  margin-top: 14px;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
-  animation: pdpSlideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 0 0 20px;
+  animation: pdpSlideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes pdpSlideDown {
@@ -2319,22 +2439,20 @@ button {
   flex-shrink: 0;
 }
 
-/* Specifications Key-Value Table */
+/* Specifications Key-Value Table (Flat editorial rows) */
 .pdp-specs-table {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  background-color: #FFFFFF;
+  background-color: transparent;
 }
 
 .pdp-spec-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  align-items: baseline;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .pdp-spec-row:last-child {
@@ -2387,12 +2505,55 @@ button {
   font-weight: 600;
 }
 
+/* ── RELATED PRODUCTS SECTION ── */
+.pdp-related-section {
+  margin-top: 72px;
+  padding-top: 48px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.pdp-related-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.pdp-related-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--omri-black);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.pdp-related-link {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--omri-black);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: opacity var(--transition-fast);
+}
+
+.pdp-related-link:hover {
+  opacity: 0.6;
+}
+
+.pdp-related-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
 /* ==========================================================================
    RESPONSIVE PRODUCT DETAIL STYLES
    ========================================================================== */
 @media (max-width: 1200px) {
-  .pdp-giant-card {
-    padding: 48px 40px;
+  .pdp-page-container {
+    padding: 0 36px;
   }
 
   .pdp-card-grid {
@@ -2406,12 +2567,15 @@ button {
 
 @media (max-width: 900px) {
   .pdp-page-wrapper {
-    padding: 16px 12px 60px;
+    padding: 20px 0 64px;
   }
 
-  .pdp-giant-card {
-    padding: 28px 20px 36px;
-    border-radius: 28px;
+  .pdp-page-container {
+    padding: 0 24px;
+  }
+
+  .pdp-top-nav {
+    margin-bottom: 24px;
   }
 
   .pdp-card-grid {
@@ -2446,13 +2610,27 @@ button {
   .pdp-title {
     font-size: 26px;
   }
+
+  .pdp-related-section {
+    margin-top: 48px;
+    padding-top: 36px;
+  }
+
+  .pdp-related-title {
+    font-size: 19px;
+  }
+
+  .pdp-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
 }
 
 /* ==========================================================================
    BRAND CATALOG PAGE STYLES (CASIO, CUBITT, OMRI)
    ========================================================================== */
 .catalog-page-wrapper {
-  background-color: var(--bg-light);
+  background-color: var(--bg-white);
   min-height: 100vh;
   padding-bottom: 96px;
 }
@@ -2610,7 +2788,7 @@ button {
   font-weight: 700;
   letter-spacing: -0.01em;
   transition: background-color var(--transition-fast), color var(--transition-fast);
-  border-radius: 0;
+  border-radius: var(--radius-btn);
 }
 
 .filter-sort-trigger-btn:hover {
@@ -2814,7 +2992,7 @@ button {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  border-radius: 0;
+  border-radius: 8px;
   transition: background-color var(--transition-fast);
 }
 
@@ -2967,6 +3145,7 @@ button {
   padding: 0 20px;
   cursor: pointer;
   border: none;
+  border-radius: var(--radius-btn);
   transition: background-color var(--transition-fast);
 }
 
@@ -2980,14 +3159,14 @@ button {
 .nike-product-card {
   display: flex;
   flex-direction: column;
-  background-color: #FFFFFF;
-  border-radius: 16px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  background-color: transparent;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
   cursor: pointer;
   position: relative;
-  overflow: hidden;
-  transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: visible;
+  transition: opacity 0.2s ease;
 }
 
 .nike-product-card.out-of-stock {
@@ -2995,16 +3174,16 @@ button {
 }
 
 .nike-product-card:hover {
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.09);
-  transform: translateY(-3px);
+  box-shadow: none;
+  transform: none;
 }
 
-/* Image Box: Seamless white image area — no separate shadow/border since card handles it */
+/* Image Box: Adidas-style soft studio gray frame on pure white page */
 .nike-card-image-box {
   width: 100%;
   aspect-ratio: 1 / 1;
-  background-color: #FFFFFF;
-  border-radius: 0;
+  background-color: #F4F5F6;
+  border-radius: 12px;
   border: none;
   box-shadow: none;
   overflow: hidden;
@@ -3013,13 +3192,18 @@ button {
   justify-content: center;
   padding: 20px;
   position: relative;
-  transition: none;
+  transition: background-color 0.2s ease;
+}
+
+.nike-product-card:hover .nike-card-image-box {
+  background-color: #ECEEF0;
 }
 
 .nike-product-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  mix-blend-mode: multiply;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -3053,16 +3237,18 @@ button {
   position: relative;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 10px;
   min-height: 28px;
-  padding: 0;
+  padding: 2px 0;
 }
 
 .color-swatch-circle {
   width: 20px;
   height: 20px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.16);
   cursor: pointer;
@@ -3072,23 +3258,45 @@ button {
   padding: 0;
 }
 
+.color-swatch-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: #F3F4F6;
+  color: #4B5563;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.color-swatch-more:hover {
+  background-color: #E5E7EB;
+  color: #111827;
+}
+
 .color-swatch-circle:hover {
   transform: scale(1.18);
 }
 
 /* Concentric active ring matching Reference Image 1 */
 .color-swatch-circle.active {
-  box-shadow: 0 0 0 2.5px var(--bg-light), 0 0 0 4.5px #1C1C1C;
+  box-shadow: 0 0 0 2.5px #FFFFFF, 0 0 0 4.5px #1C1C1C;
 }
 
-/* Details Section — padded inside the white card */
+/* Details Section — flush on white below the studio-gray image frame */
 .nike-card-details {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin-top: 0;
-  padding: 12px 14px 16px;
-  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  padding: 12px 2px 4px;
+  border-top: none;
 }
 
 /* Badge / status — same gray tone as subtitle, no bold */
@@ -3180,7 +3388,7 @@ button {
   background-color: var(--omri-black);
   color: #FFFFFF;
   padding: 10px 24px;
-  border-radius: 99px;
+  border-radius: var(--radius-btn);
   font-size: 13px;
   font-weight: 700;
   transition: background-color var(--transition-fast);
@@ -3450,7 +3658,7 @@ button {
 .mob-menu__btn {
   height: 40px;
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   font-size: 14px;
   font-weight: 600;
   font-family: inherit;
@@ -3801,12 +4009,11 @@ button {
 
   /* PDP */
   .pdp-page-wrapper {
-    padding: 12px 10px 48px;
+    padding: 16px 0 48px;
   }
 
-  .pdp-giant-card {
-    padding: 20px 16px 28px;
-    border-radius: 20px;
+  .pdp-page-container {
+    padding: 0 16px;
   }
 
   .pdp-title {
@@ -3919,12 +4126,11 @@ button {
 
   /* PDP */
   .pdp-page-wrapper {
-    padding: 8px 8px 40px;
+    padding: 12px 0 40px;
   }
 
-  .pdp-giant-card {
-    padding: 16px 12px 24px;
-    border-radius: 16px;
+  .pdp-page-container {
+    padding: 0 14px;
   }
 
   .pdp-title {
@@ -4141,7 +4347,7 @@ button {
   align-items: center;
   justify-content: center;
   padding: 14px 26px;
-  border-radius: 999px;
+  border-radius: var(--radius-btn);
   background: var(--omri-cream);
   color: var(--omri-black);
   font-size: 13px;
@@ -4284,7 +4490,7 @@ button {
 /* Section 4: category discovery — static grid on desktop, carousel on mobile */
 .discover-section {
   --discover-gutter: max(56px, calc((100% - 1440px) / 2 + 56px));
-  background: var(--bg-light);
+  background: var(--bg-white);
   padding: 56px 0 64px;
   color: #1c1c1c;
 }
@@ -4322,13 +4528,13 @@ button {
   min-width: 0;
   aspect-ratio: 1 / 1;
   padding: 18px 14px 12px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 18px;
-  background: #ffffff;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  border: none;
+  border-radius: 16px;
+  background: #F4F5F6;
+  box-shadow: none;
   color: inherit;
   cursor: pointer;
-  transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.25s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .discover-card__media {
@@ -4344,6 +4550,7 @@ button {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  mix-blend-mode: multiply;
   transition: transform 0.35s ease;
 }
 
@@ -4372,8 +4579,8 @@ button {
 
 @media (hover: hover) {
   .discover-card:hover {
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.09);
-    transform: translateY(-3px);
+    background: #ECEEF0;
+    transform: translateY(-2px);
   }
 
   .discover-card:hover img {

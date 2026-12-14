@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, User, ChevronUp, ChevronDown, ChevronRight, ChevronLeft, X } from 'lucide-react';
+import { Search, User, ChevronRight, ChevronLeft, X } from 'lucide-react';
 import { normalizeText, useCatalog } from '../lib/catalog';
 import { Link, catalogPath, navigate, productPath } from '../lib/router';
 import SearchOverlay from './SearchOverlay';
@@ -90,9 +90,10 @@ function cubittMenuFromCatalog(brand) {
   };
 }
 
-function casioMenuFromCatalog(brand) {
+function brandMenuFromCatalog(brand) {
   if (!brand) return null;
   const categories = brand.subcategories.filter((name) => name !== 'Todos');
+  if (categories.length === 0) return null;
   const products = {};
   for (const name of categories) {
     products[name] = brand.products
@@ -108,20 +109,30 @@ function casioMenuFromCatalog(brand) {
         product,
       }));
   }
-  return { type: 'live-categories', brand: 'casio', categories, products };
+  return { type: 'live-categories', brand: brand.slug, categories, products };
 }
 
 export default function Navbar({ activeBrand = null }) {
   const catalog = useCatalog();
   const casioBrand = catalog.status === 'ready' ? catalog.data.brands.casio : null;
-  const casioMenu = useMemo(() => casioMenuFromCatalog(casioBrand), [casioBrand]);
+  const casioMenu = useMemo(() => brandMenuFromCatalog(casioBrand), [casioBrand]);
   const cubittBrand = catalog.status === 'ready' ? catalog.data.brands.cubitt : null;
   const cubittMenu = useMemo(() => cubittMenuFromCatalog(cubittBrand), [cubittBrand]);
+  const omriBrand = catalog.status === 'ready' ? catalog.data.brands.omri : null;
+  const omriMenu = useMemo(() => brandMenuFromCatalog(omriBrand), [omriBrand]);
+
+  const megaMenuData = useMemo(
+    () => ({
+      Casio: casioMenu,
+      Cubitt: cubittMenu,
+      Omri: omriMenu,
+    }),
+    [casioMenu, cubittMenu, omriMenu],
+  );
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
   const [activeSubCategory, setActiveSubCategory] = useState(null);
-  const [expandedGroups, setExpandedGroups] = useState({ Relojes: true, 'Línea Blanca & Hogar': true });
   const [searchOpen, setSearchOpen] = useState(false);
 
   // Mobile menu state
@@ -140,24 +151,25 @@ export default function Navbar({ activeBrand = null }) {
     return () => { document.body.style.overflow = ''; };
   }, [mobileMenuOpen]);
 
+  const currentMegaMenu = activeMenu ? megaMenuData[activeMenu] : null;
+
   const handleMenuHover = (menuName) => {
     setActiveMenu(menuName);
-    if (menuName === 'Casio') {
-      const first = casioMenu?.categories[0] ?? null;
+    const menu = megaMenuData[menuName];
+    if (menu?.type === 'live-categories') {
+      const first = menu.categories[0] ?? null;
       setActiveSubCategory((current) => (
-        current && casioMenu?.categories.includes(current) ? current : first
+        current && menu.categories.includes(current) ? current : first
       ));
-    } else if (menuName === 'Omri') {
-      setActiveSubCategory('Cargador 25W');
     }
   };
 
   useEffect(() => {
-    if (activeMenu !== 'Casio' || !casioMenu?.categories.length) return;
-    if (!casioMenu.categories.includes(activeSubCategory)) {
-      setActiveSubCategory(casioMenu.categories[0]);
+    if (currentMegaMenu?.type !== 'live-categories' || !currentMegaMenu.categories.length) return;
+    if (!currentMegaMenu.categories.includes(activeSubCategory)) {
+      setActiveSubCategory(currentMegaMenu.categories[0]);
     }
-  }, [activeMenu, casioMenu, activeSubCategory]);
+  }, [currentMegaMenu, activeSubCategory]);
 
   const closeMobileMenu = () => {
     setMobileMenuOpen(false);
@@ -190,39 +202,11 @@ export default function Navbar({ activeBrand = null }) {
     { name: 'Nosotros', href: '#nosotros' },
   ];
 
-  const megaMenuData = {
-    Casio: casioMenu,
-    Cubitt: cubittMenu,
-    Omri: {
-      type: 'tree-sidebar',
-      tree: [
-        { group: 'Cargadores', items: ['Cargador 25W'] },
-        { group: 'Cables', items: ['Cable usb-c a usb-c', 'Cable usb-c a lightning'] },
-        { group: 'Difusores', items: ['Almizcle Blanco', 'Rose and Oud', 'Cedro y Pachulí'] }
-      ],
-      products: {
-        'Cargador 25W': [{ id: 'om-c1', title: 'Cargador Omri 25W Fast Charge', sub: 'Power Delivery 3.0 Ultra Compacto', price: '$25', badge: 'FAST CHARGE', image: '/omri_charger.webp' }],
-        'Cable usb-c a usb-c': [{ id: 'om-cb1', title: 'Cable Omri USB-C a USB-C 1.8m', sub: 'Nylon Trenzado Reforzado 100W PD', price: '$18', badge: 'REFORZADO', image: '/omri_charger.webp' }],
-        'Cable usb-c a lightning': [{ id: 'om-cb2', title: 'Cable Omri USB-C a Lightning 1.2m', sub: 'Certificación MFi Carga Rápida', price: '$22', badge: 'MFI CERTIFIED', image: '/omri_charger.webp' }],
-        'Almizcle Blanco': [{ id: 'om-d1', title: 'Difusor Cerámico Almizcle Blanco', sub: 'Aromaterapia Ultrasónica 300ml', price: '$45', badge: 'ESENCIAL', image: '/omri_diffuser.webp' }],
-        'Rose and Oud': [{ id: 'om-d2', title: 'Difusor Luxury Rose & Oud', sub: 'Edición Premium Aceite Orgánico', price: '$52', badge: 'LUXURY', image: '/omri_diffuser.webp' }],
-        'Cedro y Pachulí': [{ id: 'om-d3', title: 'Difusor Botánico Cedro & Pachulí', sub: 'Aroma Relajante de Interiores', price: '$48', badge: 'BOTÁNICO', image: '/omri_diffuser.webp' }]
-      }
-    }
-  };
-
-  const toggleGroup = (groupName) => {
-    setExpandedGroups(prev => ({ ...prev, [groupName]: !prev[groupName] }));
-  };
-
   const getMobileSubItems = (brandName) => {
     const data = megaMenuData[brandName];
     if (!data) return [];
     if (data.type === 'live-categories') {
       return data.categories.map((name) => ({ label: name }));
-    }
-    if (data.type === 'tree-sidebar') {
-      return data.tree.flatMap(g => g.items.map(item => ({ label: item, category: g.group })));
     }
     if (data.type === 'multi-column-grid') {
       return data.columns.flatMap(col =>
@@ -232,7 +216,6 @@ export default function Navbar({ activeBrand = null }) {
     return [];
   };
 
-  const currentMegaMenu = activeMenu ? megaMenuData[activeMenu] : null;
   const mobileBrand = BRANDS.find((brand) => brand.name === mobileSubMenu);
 
   const navbar = (
@@ -352,52 +335,6 @@ export default function Navbar({ activeBrand = null }) {
                           <p className="card-price">{prod.price}</p>
                         </div>
                       </Link>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-            {currentMegaMenu.type === 'tree-sidebar' && (
-              <>
-                <div className="mega-menu-sidebar">
-                  {currentMegaMenu.tree.map((groupObj, gIdx) => {
-                    const isGroupExpanded = expandedGroups[groupObj.group] !== false;
-                    return (
-                      <div key={gIdx} className="tree-group">
-                        <button type="button" className="tree-group-header" onClick={() => toggleGroup(groupObj.group)}>
-                          <span>{groupObj.group}</span>
-                          {isGroupExpanded ? <ChevronUp size={16} className="chevron-accent" /> : <ChevronDown size={16} />}
-                        </button>
-                        {isGroupExpanded && (
-                          <ul className="tree-sub-list">
-                            {groupObj.items.map((subName, sIdx) => (
-                              <li key={sIdx}>
-                                <button
-                                  type="button"
-                                  className={`tree-sub-item ${activeSubCategory === subName ? 'active' : ''}`}
-                                  onClick={() => openBrand('omri', groupObj.group)}
-                                  onMouseEnter={() => setActiveSubCategory(subName)}
-                                >{subName}</button>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="mega-menu-content">
-                  <div className="mega-product-grid">
-                    {(currentMegaMenu.products[activeSubCategory] || currentMegaMenu.products[Object.keys(currentMegaMenu.products)[0]] || []).map((prod) => (
-                      <a key={prod.id} href="/omri" className="mega-product-card" onClick={(event) => { event.preventDefault(); openBrand('omri', currentMegaMenu.tree.find((group) => group.items.includes(activeSubCategory))?.group); }}>
-                        <div className="card-img-wrapper"><img src={prod.image} alt={prod.title} className="card-product-img" /></div>
-                        <div className="card-details">
-                          <div className="card-badge-row"><span className="card-badge">{prod.badge}</span></div>
-                          <h4 className="card-title">{prod.title}</h4>
-                          <p className="card-subtitle">{prod.sub}</p>
-                          <p className="card-price">{prod.price}</p>
-                        </div>
-                      </a>
                     ))}
                   </div>
                 </div>

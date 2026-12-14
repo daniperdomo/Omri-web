@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCatalog } from '../lib/catalog';
+import { normalizeText, useCatalog } from '../lib/catalog';
 import { Link, catalogPath } from '../lib/router';
 
 const MOBILE_QUERY = '(max-width: 768px)';
@@ -21,9 +21,13 @@ const CATEGORIES = [
 
 function categoryPath(catalog, card) {
   const brand = catalog.status === 'ready' ? catalog.data.brands[card.brand] : null;
-  const match = brand?.categories.find((category) =>
-    card.categories.some((name) => name.toLowerCase() === category.name.toLowerCase()),
-  );
+  if (!brand) return catalogPath(card.brand);
+  const targets = card.categories.map((name) => normalizeText(name));
+  const match =
+    brand.categories.find((category) => targets.includes(normalizeText(category.name))) ||
+    brand.categories.find((category) =>
+      targets.some((target) => normalizeText(category.name).includes(target) || normalizeText(category.slug).includes(target)),
+    );
   return catalogPath(card.brand, match?.slug);
 }
 
