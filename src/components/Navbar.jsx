@@ -16,12 +16,12 @@ const BRANDS = [
 // grouped: los nombres son tipos de producto (no modelos), así que no se
 // añaden los productos sueltos de la categoría.
 const CUBITT_MENU = [
-  [{ category: 'Smartwatches', items: [{ name: 'Aura Pro 2', badge: 'NUEVO' }, { name: 'Aura 2' }, { name: 'Viva Pro 2' }, { name: 'Viva 2' }, { name: 'Terra' }, { name: 'Terra Edición Especial', badge: 'SPECIAL' }] }],
+  [{ category: 'Smartwatches', items: [{ name: 'Aura Pro 2' }, { name: 'Aura 2' }, { name: 'Viva Pro 2' }, { name: 'Viva 2' }, { name: 'Terra' }, { name: 'Terra Edición Especial' }] }],
   [
-    { category: 'Audio', grouped: true, items: [{ name: 'Audífonos', badge: 'NUEVO' }, { name: 'Bocinas' }] },
+    { category: 'Audio', grouped: true, items: [{ name: 'Audífonos' }, { name: 'Bocinas' }] },
     { category: 'Básculas', items: [{ name: 'Báscula de cocina' }, { name: 'Báscula corporal' }] },
   ],
-  [{ category: 'Termos', items: [{ name: 'Hydro Bottle', badge: 'TOP' }, { name: 'Tumbler' }, { name: 'Mini Tumbler' }, { name: 'Travel Mug' }, { name: 'Coffee Mug' }] }],
+  [{ category: 'Termos', items: [{ name: 'Hydro Bottle' }, { name: 'Tumbler' }, { name: 'Mini Tumbler' }, { name: 'Travel Mug' }, { name: 'Coffee Mug' }] }],
   [{ category: 'Accesorios', items: [{ name: 'Backpack' }, { name: 'Duffle Bag' }, { name: 'Belt Bag' }, { name: 'Gorra' }, { name: 'Cargador' }, { name: 'Correas' }] }],
 ];
 const CUBITT_FEATURED_COUNT = 4;
@@ -78,7 +78,7 @@ function cubittMenuFromCatalog(brand) {
       id: product.id,
       title: product.title,
       price: product.priceFormatted.replace(/\.00 USD$/, '').replace(/ USD$/, ''),
-      badge: product.badge || 'NUEVO',
+      badge: product.badge || null,
       image: product.image,
       to: productPath(product),
     }));
@@ -372,7 +372,7 @@ export default function Navbar({ activeBrand = null }) {
                       <Link key={prod.id} to={prod.to} className="featured-product-card" onClick={closeAllMenus}>
                         <div className="featured-card-img-wrapper"><img src={prod.image} alt={prod.title} className="featured-card-img" /></div>
                         <div className="featured-card-info">
-                          <span className="card-badge">{prod.badge}</span>
+                          {prod.badge && <span className="card-badge">{prod.badge}</span>}
                           <h4 className="featured-card-title">{prod.title}</h4>
                           <span className="featured-card-price">{prod.price}</span>
                         </div>

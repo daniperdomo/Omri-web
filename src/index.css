@@ -572,8 +572,8 @@ button {
 .card-badge {
   font-size: 9px;
   font-weight: 700;
-  background-color: rgba(232, 220, 181, 0.4);
-  color: #7A6736;
+  background-color: var(--omri-cream);
+  color: var(--omri-black);
   padding: 2px 6px;
   border-radius: 4px;
   letter-spacing: 0.5px;
@@ -2041,8 +2041,8 @@ button {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.6px;
-  color: #4B5563;
-  background-color: #E5E7EB;
+  color: var(--omri-black);
+  background-color: var(--omri-cream);
   padding: 4px 10px;
   border-radius: 6px;
 }
@@ -2928,7 +2928,7 @@ button {
   gap: 6px;
   padding: 5px 11px;
   border-radius: 999px;
-  background-color: var(--omri-cream-light);
+  background-color: var(--omri-cream);
   border: 1px solid var(--omri-cream);
   color: var(--omri-black);
   font-size: 12.5px;
@@ -2937,7 +2937,8 @@ button {
 }
 
 .catalog-active-chip:hover {
-  background-color: var(--omri-cream);
+  background-color: var(--omri-cream-hover);
+  border-color: var(--omri-cream-hover);
 }
 
 .catalog-clear-inline {
@@ -3352,8 +3353,8 @@ button {
 }
 
 .omri-card-badge--cream {
-  background-color: var(--omri-cream-light);
-  color: #6B5726;
+  background-color: var(--omri-cream);
+  color: var(--omri-black);
   border: 1px solid var(--omri-cream);
 }
 
@@ -4048,8 +4049,8 @@ button {
 .mob-menu__sub-badge {
   font-size: 9px;
   font-weight: 700;
-  background-color: rgba(232, 220, 181, 0.5);
-  color: #7A6736;
+  background-color: var(--omri-cream);
+  color: var(--omri-black);
   padding: 3px 7px;
   border-radius: 4px;
   letter-spacing: 0.5px;
