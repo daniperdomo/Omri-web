@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, User, ChevronRight, ChevronLeft, X } from 'lucide-react';
+import { Search, ShoppingCart, User, ChevronRight, ChevronLeft, X } from 'lucide-react';
+import { openCart, useCart } from '../lib/cart';
 import { normalizeText, useCatalog } from '../lib/catalog';
 import { Link, catalogPath, navigate, productPath } from '../lib/router';
 import SearchOverlay from './SearchOverlay';
@@ -114,6 +115,11 @@ function brandMenuFromCatalog(brand) {
 
 export default function Navbar({ activeBrand = null }) {
   const catalog = useCatalog();
+  const { items: cartItems } = useCart();
+  const totalCartItems = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems],
+  );
   const casioBrand = catalog.status === 'ready' ? catalog.data.brands.casio : null;
   const casioMenu = useMemo(() => brandMenuFromCatalog(casioBrand), [casioBrand]);
   const cubittBrand = catalog.status === 'ready' ? catalog.data.brands.cubitt : null;
@@ -274,6 +280,18 @@ export default function Navbar({ activeBrand = null }) {
           <div className="nav-actions">
             <button type="button" className="icon-btn" aria-label="Buscar productos" onClick={openSearch}>
               <Search size={21} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={totalCartItems > 0 ? `Abrir mi carrito (${totalCartItems})` : 'Abrir mi carrito'}
+              onClick={() => {
+                closeAllMenus();
+                openCart();
+              }}
+            >
+              <ShoppingCart size={20} />
+              {totalCartItems > 0 && <span className="badge-cart">{totalCartItems}</span>}
             </button>
             <button type="button" className="icon-btn nav-desktop" aria-label="Cuenta de usuario">
               <User size={21} />
@@ -454,6 +472,20 @@ export default function Navbar({ activeBrand = null }) {
               </div>
 
               <nav className="mob-menu__utility" aria-label="Utilidades">
+                <button
+                  type="button"
+                  className="mob-menu__utility-link mob-menu__utility-link--button"
+                  onClick={() => {
+                    closeAllMenus();
+                    openCart();
+                  }}
+                >
+                  <ShoppingCart size={18} strokeWidth={1.6} />
+                  <span>Mi carrito</span>
+                  {totalCartItems > 0 && (
+                    <span className="mob-menu__utility-badge">{totalCartItems}</span>
+                  )}
+                </button>
                 <button type="button" className="mob-menu__utility-link mob-menu__utility-link--button" onClick={openSearch}>
                   <Search size={18} strokeWidth={1.6} />
                   Buscar productos

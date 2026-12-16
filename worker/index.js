@@ -5,6 +5,8 @@ const PREVIEW_TOKEN = 'omri-9x4k2m';
 const PUBLIC_ASSETS = new Set(['/isotipo-negro-omri.png', '/logo-negro-omri.png', '/favicon.ico']);
 const BCV_API_URL = 'https://ve.dolarapi.com/v1/dolares/oficial';
 const BCV_CACHE_TTL_SECONDS = 1800; // 30 minutos
+const ZOOM_API_BASE_DEFAULT = 'https://api.zoom.red/canguroazul';
+const ZOOM_CACHE_TTL_SECONDS = 86400; // 24 horas para catálogo de estados/ciudades/oficinas ZOOM
 const SEO_CACHE_TTL_SECONDS = 1800; // 30 minutos para vistas previas de bots
 const SITEMAP_CACHE_TTL_SECONDS = 3600; // 1 hora para sitemap.xml
 const CANONICAL_ORIGIN = 'https://omrivzla.com';
@@ -230,8 +232,150 @@ async function handleBcvRate(request, ctx) {
     ctx?.waitUntil(cache.put(cacheKey, response.clone()));
     return response;
   } catch {
+    // Respaldo automático con la tasa más reciente de Supabase (exchange_rates)
+    const fallbackRows = await supabaseGet(
+      'exchange_rates?select=rate_ves,effective_at&order=effective_at.desc&limit=1',
+    );
+    const fallbackRate = Number(fallbackRows?.[0]?.rate_ves);
+    if (Number.isFinite(fallbackRate) && fallbackRate > 0) {
+      return Response.json(
+        {
+          rate: fallbackRate,
+          updatedAt: fallbackRows[0].effective_at ?? null,
+          source: 'exchange_rates',
+        },
+        {
+          headers: {
+            'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        },
+      );
+    }
+
     return Response.json(
       { rate: null, error: 'No se pudo obtener la tasa BCV' },
+      {
+        status: 502,
+        headers: {
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      },
+    );
+  }
+}
+
+async function zoomFetchJson(baseUrl, pathAndQuery) {
+  const upstream = await fetch(`${baseUrl}${pathAndQuery}`, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(7000),
+    cf: { cacheTtl: ZOOM_CACHE_TTL_SECONDS, cacheEverything: true },
+  });
+  if (!upstream.ok) throw new Error(`ZOOM HTTP ${upstream.status}`);
+  const payload = await upstream.json();
+  if (payload?.codrespuesta !== 'COD_000' || !Array.isArray(payload?.entidadRespuesta)) {
+    return [];
+  }
+  return payload.entidadRespuesta;
+}
+
+const cleanZoomText = (str) => String(str || '').replace(/\s+/g, ' ').trim();
+
+async function handleZoomApi(request, env, ctx, url) {
+  if (request.method !== 'GET') {
+    return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET' } });
+  }
+
+  const baseUrl = (env?.ZOOM_API_BASE || ZOOM_API_BASE_DEFAULT).replace(/\/$/, '');
+  const subpath = url.pathname.replace(/^\/api\/zoom\/?/, '');
+
+  const cache = caches.default;
+  const cacheUrl = new URL(`/api/zoom/prod/${subpath}`, CANONICAL_ORIGIN);
+  for (const [k, v] of url.searchParams.entries()) cacheUrl.searchParams.set(k, v);
+  const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  try {
+    let data = null;
+
+    if (subpath === 'estados') {
+      const rows = await zoomFetchJson(baseUrl, '/getEstados');
+      data = rows
+        .filter((row) => Number(row.codestado) !== 27 && cleanZoomText(row.nombre).toUpperCase() !== 'FLORIDA')
+        .map((row) => ({
+          id: Number(row.codestado),
+          name: cleanZoomText(row.nombre),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    } else if (subpath === 'ciudades') {
+      const codestado = url.searchParams.get('codestado') || '';
+      if (!/^\d+$/.test(codestado)) {
+        return Response.json({ error: 'codestado inválido' }, { status: 400 });
+      }
+      const rows = await zoomFetchJson(
+        baseUrl,
+        `/getCiudades?filtro=nacional&codestado=${encodeURIComponent(codestado)}`,
+      );
+      data = rows
+        .map((row) => ({
+          id: Number(row.codciudad),
+          name: cleanZoomText(row.nombre_ciudad),
+          state: cleanZoomText(row.nombre_estado),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    } else if (subpath === 'oficinas') {
+      const codciudad = url.searchParams.get('codciudad') || '';
+      if (!/^\d+$/.test(codciudad)) {
+        return Response.json({ error: 'codciudad inválido' }, { status: 400 });
+      }
+      const [allOffices, geOffices] = await Promise.all([
+        zoomFetchJson(baseUrl, `/getOficinas?codciudad=${encodeURIComponent(codciudad)}&codservicio=1`),
+        zoomFetchJson(baseUrl, `/getOficinasGE?codigo_ciudad_destino=${encodeURIComponent(codciudad)}`).catch(
+          () => [],
+        ),
+      ]);
+      const addressById = new Map();
+      for (const row of geOffices) {
+        if (row.codoficina && row.direccion) {
+          addressById.set(Number(row.codoficina), cleanZoomText(row.direccion));
+        }
+      }
+      const seen = new Set();
+      data = [];
+      for (const row of allOffices) {
+        const id = Number(row.codoficina);
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        const name = cleanZoomText(row.nombre);
+        const address = addressById.get(id) || null;
+        data.push({
+          id,
+          name,
+          address,
+          label: address ? `${name} — ${address}` : name,
+          type: Number(row.codtipoofi) || null,
+        });
+      }
+    } else {
+      return Response.json({ error: 'Ruta ZOOM no encontrada' }, { status: 404 });
+    }
+
+    const response = Response.json(
+      { ok: true, items: data, source: 'ZOOM' },
+      {
+        headers: {
+          'Cache-Control': `public, max-age=${ZOOM_CACHE_TTL_SECONDS}, stale-while-revalidate=86400`,
+          'X-Content-Type-Options': 'nosniff',
+        },
+      },
+    );
+    ctx?.waitUntil(cache.put(cacheKey, response.clone()));
+    return response;
+  } catch {
+    return Response.json(
+      { ok: false, items: [], error: 'No se pudo consultar el servicio de agencias ZOOM' },
       {
         status: 502,
         headers: {
@@ -418,6 +562,73 @@ async function serveApp(request, env, ctx, url, options) {
   return withNoindex(response, options.noindex);
 }
 
+const WHATSAPP_VERIFY_TOKEN_DEFAULT = 'omri_wa_verify_2026';
+
+async function handleWhatsAppWebhook(request, env, url) {
+  if (request.method === 'GET') {
+    const mode = url.searchParams.get('hub.mode');
+    const token = url.searchParams.get('hub.verify_token');
+    const challenge = url.searchParams.get('hub.challenge');
+    const expectedToken = env?.WHATSAPP_VERIFY_TOKEN || WHATSAPP_VERIFY_TOKEN_DEFAULT;
+
+    if (mode === 'subscribe' && token === expectedToken && challenge) {
+      console.log(JSON.stringify({ event: 'whatsapp_webhook_verified' }));
+      return new Response(challenge, {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+    return new Response('Forbidden', { status: 403 });
+  }
+
+  if (request.method === 'POST') {
+    let payload = null;
+    try {
+      payload = await request.json();
+    } catch {
+      return new Response('Bad Request', { status: 400 });
+    }
+
+    const entries = Array.isArray(payload?.entry) ? payload.entry : [];
+    for (const entry of entries) {
+      const changes = Array.isArray(entry?.changes) ? entry.changes : [];
+      for (const change of changes) {
+        const value = change?.value || {};
+        if (Array.isArray(value.statuses)) {
+          for (const st of value.statuses) {
+            console.log(
+              JSON.stringify({
+                event: 'whatsapp_status',
+                status: st.status,
+                recipient_id: st.recipient_id,
+                id: st.id,
+                errors: st.errors || null,
+              }),
+            );
+          }
+        }
+        if (Array.isArray(value.messages)) {
+          for (const msg of value.messages) {
+            console.log(
+              JSON.stringify({
+                event: 'whatsapp_message',
+                from: msg.from,
+                type: msg.type,
+                text: msg.text?.body || null,
+                id: msg.id,
+              }),
+            );
+          }
+        }
+      }
+    }
+
+    return new Response('OK', { status: 200, headers: { 'Cache-Control': 'no-store' } });
+  }
+
+  return new Response('Method Not Allowed', { status: 405 });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -429,9 +640,19 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // Webhook de WhatsApp Cloud API (disponible incluso en modo "Trabajo en proceso")
+    if (url.pathname === '/api/whatsapp/webhook') {
+      return handleWhatsAppWebhook(request, env, url);
+    }
+
     // Endpoint propio de tasa oficial BCV (cacheado en Cloudflare)
     if (url.pathname === '/api/bcv') {
       return handleBcvRate(request, ctx);
+    }
+
+    // Proxy público a Grupo ZOOM Venezuela (estados, ciudades y agencias)
+    if (url.pathname.startsWith('/api/zoom/')) {
+      return handleZoomApi(request, env, ctx, url);
     }
 
     // Enlace oculto para activar el modo preview privado en este navegador

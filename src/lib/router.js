@@ -49,6 +49,7 @@ export function parseRoute(pathname) {
 
   if (parts.length === 0) return { name: 'home' };
   if (parts.length === 1 && parts[0].toLowerCase() === 'mapa-del-sitio') return { name: 'sitemap' };
+  if (parts.length === 1 && ['pagar', 'checkout'].includes(parts[0].toLowerCase())) return { name: 'checkout' };
   if (parts[0] === 'producto' && parts.length === 2) return { name: 'product', slug: parts[1] };
   if (parts.length === 1) return { name: 'catalog', brand: parts[0].toLowerCase(), category: null };
   if (parts.length === 2) return { name: 'catalog', brand: parts[0].toLowerCase(), category: parts[1].toLowerCase() };

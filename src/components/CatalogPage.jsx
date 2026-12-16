@@ -1,9 +1,25 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { ChevronDown, ChevronUp, ArrowRight, SlidersHorizontal, X } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import ProductCard from './ProductCard';
 import { CatalogStatus } from './CatalogStatus';
 import { availabilityOf, defaultVariant } from '../lib/availability';
 import { useCatalog } from '../lib/catalog';
+import {
+  GENDER_LABELS,
+  GENDER_ORDER,
+  STRAP_OPTIONS,
+  WATER_OPTIONS,
+  cleanCategoryName,
+  curateFeaturedCards,
+  getProductCardMeta,
+  sortBrandCategories,
+} from '../lib/productMeta';
 import { Link, catalogPath, navigate } from '../lib/router';
 import { applyMeta, catalogMeta } from '../lib/seo';
 
@@ -20,31 +36,39 @@ function FilterSection({ title, isOpen, onToggle, children }) {
         <span className="filter-section-title">{title}</span>
         {isOpen ? <ChevronUp size={16} strokeWidth={2} /> : <ChevronDown size={16} strokeWidth={2} />}
       </button>
-      {isOpen && (
-        <div className="filter-section-body">
-          {children}
-        </div>
-      )}
+      {isOpen && <div className="filter-section-body">{children}</div>}
       <div className="filter-divider" />
     </div>
   );
 }
 
-const priceRanges = [
+const PRICE_RANGES = [
   { id: 'all', label: 'Todos los precios' },
-  { id: 'under-100', label: 'Menos de $100', min: 0, max: 100 },
+  { id: 'under-100', label: 'Menos de $100', min: 0, max: 99.99 },
   { id: '100-200', label: '$100 – $200', min: 100, max: 200 },
-  { id: 'over-200', label: 'Más de $200', min: 200, max: 9999 },
+  { id: 'over-200', label: 'Más de $200', min: 200.01, max: 99999 },
+];
+
+const SORT_OPTIONS = [
+  { id: 'featured', label: 'Destacados' },
+  { id: 'price-asc', label: 'Menor precio' },
+  { id: 'price-desc', label: 'Mayor precio' },
+  { id: 'name-asc', label: 'Nombre (A – Z)' },
 ];
 
 // Cubitt shows one card per color. The other brands stay one card per product.
 function catalogCards(products, brandKey) {
-  const card = (product, color) => ({
-    key: color ? `${product.id}-${color.id}` : product.id,
-    product,
-    color,
-    inStock: availabilityOf(product, color ?? defaultVariant(product)).key === 'disponible',
-  });
+  const card = (product, color) => {
+    const status = availabilityOf(product, color ?? defaultVariant(product));
+    return {
+      key: color ? `${product.id}-${color.id}` : product.id,
+      product,
+      color,
+      availabilityKey: status.key,
+      inStock: status.key === 'disponible',
+      meta: getProductCardMeta(product),
+    };
+  };
   if (brandKey !== 'cubitt') return products.map((product) => card(product, null));
   return products.flatMap((product) => {
     const colors = product.colors ?? [];
@@ -84,19 +108,32 @@ export default function CatalogPage(props) {
     );
   }
 
-  return <CatalogView brandKey={brandKey} brandData={brandData} categorySlug={props.categorySlug} />;
+  return (
+    <CatalogView
+      brandKey={brandKey}
+      brandData={brandData}
+      categorySlug={props.categorySlug}
+    />
+  );
 }
 
 function CatalogView({ brandKey, brandData, categorySlug }) {
-
-  // Drawer modal state
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
-  // The category lives in the URL (/casio/g-shock) so it can be shared
+  const orderedCategories = useMemo(
+    () => sortBrandCategories(brandKey, brandData.categories),
+    [brandKey, brandData.categories],
+  );
+
+  // The category lives in the URL (/casio/relojes-g-shock) so it can be shared
   const currentCategory = categorySlug
-    ? brandData.categories.find((c) => c.slug.toLowerCase() === categorySlug) || null
+    ? orderedCategories.find((c) => c.slug.toLowerCase() === categorySlug) || null
     : null;
   const selectedCategory = currentCategory?.name ?? null;
+  const selectedCategoryClean = currentCategory
+    ? cleanCategoryName(currentCategory.name, currentCategory.slug)
+    : null;
+
   const setSelectedCategory = useCallback(
     (name) => {
       const category = brandData.categories.find((c) => c.name === name);
@@ -109,14 +146,21 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
     if (categorySlug && !currentCategory) navigate(catalogPath(brandKey), { replace: true });
   }, [brandKey, categorySlug, currentCategory]);
 
+  // Filter & Sort states
   const [onlyInStock, setOnlyInStock] = useState(false);
+  const [selectedGender, setSelectedGender] = useState('all');
+  const [selectedStrap, setSelectedStrap] = useState('all');
+  const [selectedWater, setSelectedWater] = useState('all');
   const [selectedPriceRange, setSelectedPriceRange] = useState('all');
   const [sortBy, setSortBy] = useState('featured');
 
   // Drawer Accordion open states
-  const [sortOpen, setSortOpen] = useState(true); // Open by default matching reference
-  const [availOpen, setAvailOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(true);
+  const [availOpen, setAvailOpen] = useState(true);
   const [categoryOpen, setCategoryOpen] = useState(!categorySlug);
+  const [genderOpen, setGenderOpen] = useState(true);
+  const [strapOpen, setStrapOpen] = useState(false);
+  const [waterOpen, setWaterOpen] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
 
   // Lock body scroll and handle Escape key when drawer is open
@@ -136,115 +180,252 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
     };
   }, [isFilterDrawerOpen]);
 
+  // Base cards for the current brand and category
+  const allBrandCards = useMemo(
+    () => catalogCards(brandData.products, brandKey),
+    [brandData.products, brandKey],
+  );
+
+  const categoryCards = useMemo(
+    () =>
+      currentCategory
+        ? allBrandCards.filter((c) => c.product.categorySlug === currentCategory.slug)
+        : allBrandCards,
+    [allBrandCards, currentCategory],
+  );
+
+  // Counts per category (for horizontal tabs & drawer)
+  const categoryCounts = useMemo(() => {
+    const map = new Map();
+    for (const card of allBrandCards) {
+      const slug = card.product.categorySlug;
+      map.set(slug, (map.get(slug) || 0) + 1);
+    }
+    return map;
+  }, [allBrandCards]);
+
+  // Available facet options derived directly from real data
+  const genderFacet = useMemo(() => {
+    const counts = new Map();
+    for (const card of categoryCards) {
+      if (card.product.gender) {
+        counts.set(card.product.gender, (counts.get(card.product.gender) || 0) + 1);
+      }
+    }
+    const items = GENDER_ORDER.filter((g) => counts.get(g) > 0).map((g) => ({
+      id: g,
+      label: GENDER_LABELS[g] || g,
+      count: counts.get(g),
+    }));
+    return items.length > 1 ? items : [];
+  }, [categoryCards]);
+
+  const strapFacet = useMemo(() => {
+    const counts = new Map();
+    for (const card of categoryCards) {
+      const id = card.meta.strap?.id;
+      if (id) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    return STRAP_OPTIONS.filter((opt) => counts.get(opt.id) > 0).map((opt) => ({
+      ...opt,
+      count: counts.get(opt.id),
+    }));
+  }, [categoryCards]);
+
+  const waterFacet = useMemo(() => {
+    if (brandKey !== 'casio') return [];
+    const counts = new Map();
+    for (const card of categoryCards) {
+      const id = card.meta.water?.id;
+      if (id) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    return WATER_OPTIONS.filter((opt) => counts.get(opt.id) > 0).map((opt) => ({
+      ...opt,
+      count: counts.get(opt.id),
+    }));
+  }, [brandKey, categoryCards]);
+
+  const priceFacetCounts = useMemo(() => {
+    const map = new Map();
+    for (const range of PRICE_RANGES) {
+      if (range.id === 'all') {
+        map.set(range.id, categoryCards.length);
+      } else {
+        map.set(
+          range.id,
+          categoryCards.filter((c) => c.product.price >= range.min && c.product.price <= range.max)
+            .length,
+        );
+      }
+    }
+    return map;
+  }, [categoryCards]);
+
+  const inStockCount = useMemo(
+    () => categoryCards.filter((c) => c.inStock).length,
+    [categoryCards],
+  );
+  const outOfStockCount = categoryCards.length - inStockCount;
+
+  // Reset incompatible sub-filters automatically when switching collections
+  useEffect(() => {
+    if (
+      selectedGender !== 'all' &&
+      !categoryCards.some((c) => c.product.gender === selectedGender)
+    ) {
+      setSelectedGender('all');
+    }
+    if (
+      selectedStrap !== 'all' &&
+      !categoryCards.some((c) => c.meta.strap?.id === selectedStrap)
+    ) {
+      setSelectedStrap('all');
+    }
+    if (
+      selectedWater !== 'all' &&
+      !categoryCards.some((c) => c.meta.water?.id === selectedWater)
+    ) {
+      setSelectedWater('all');
+    }
+  }, [categoryCards, selectedGender, selectedStrap, selectedWater]);
+
   // Filtering and Sorting logic
   const filteredCards = useMemo(() => {
-    let list = currentCategory
-      ? brandData.products.filter((product) => product.categorySlug === currentCategory.slug)
-      : [...brandData.products];
-    if (selectedPriceRange !== 'all') {
-      const range = priceRanges.find(r => r.id === selectedPriceRange);
-      if (range) list = list.filter(p => p.price >= range.min && p.price <= range.max);
-    }
-    if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
-    else if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
-    else if (sortBy === 'name-asc') list.sort((a, b) => a.title.localeCompare(b.title));
+    let cards = [...categoryCards];
 
-    const cards = catalogCards(list, brandKey);
-    return onlyInStock ? cards.filter((c) => c.inStock) : cards;
-  }, [brandData, brandKey, currentCategory, onlyInStock, selectedPriceRange, sortBy]);
+    if (onlyInStock) {
+      cards = cards.filter((c) => c.inStock);
+    }
+    if (selectedGender !== 'all') {
+      cards = cards.filter((c) => c.product.gender === selectedGender);
+    }
+    if (selectedStrap !== 'all') {
+      cards = cards.filter((c) => c.meta.strap?.id === selectedStrap);
+    }
+    if (selectedWater !== 'all') {
+      cards = cards.filter((c) => c.meta.water?.id === selectedWater);
+    }
+    if (selectedPriceRange !== 'all') {
+      const range = PRICE_RANGES.find((r) => r.id === selectedPriceRange);
+      if (range) {
+        cards = cards.filter((c) => c.product.price >= range.min && c.product.price <= range.max);
+      }
+    }
+
+    if (sortBy === 'price-asc') {
+      cards.sort((a, b) => a.product.price - b.product.price);
+    } else if (sortBy === 'price-desc') {
+      cards.sort((a, b) => b.product.price - a.product.price);
+    } else if (sortBy === 'name-asc') {
+      cards.sort((a, b) => a.product.title.localeCompare(b.product.title));
+    } else {
+      cards = curateFeaturedCards(cards, {
+        brandKey,
+        hasCategoryFilter: Boolean(currentCategory),
+      });
+    }
+
+    return cards;
+  }, [
+    categoryCards,
+    onlyInStock,
+    selectedGender,
+    selectedStrap,
+    selectedWater,
+    selectedPriceRange,
+    sortBy,
+    brandKey,
+    currentCategory,
+  ]);
 
   const resetFilters = () => {
     setSelectedCategory('Todos');
     setOnlyInStock(false);
+    setSelectedGender('all');
+    setSelectedStrap('all');
+    setSelectedWater('all');
     setSelectedPriceRange('all');
     setSortBy('featured');
   };
 
-  // Active filters count
-  const activeFiltersCount = useMemo(() => {
-    let count = 0;
-    if (selectedCategory) count++;
-    if (onlyInStock) count++;
-    if (selectedPriceRange !== 'all') count++;
-    if (sortBy !== 'featured') count++;
-    return count;
-  }, [selectedCategory, onlyInStock, selectedPriceRange, sortBy]);
-
-  const hasActiveFilters = activeFiltersCount > 0;
-
-  // Removable applied filter chips
+  // Removable applied filter chips (shown BOTH above the grid AND inside drawer)
   const appliedFilters = useMemo(() => {
     const chips = [];
-    if (selectedCategory) {
+    if (selectedCategoryClean) {
       chips.push({
         id: 'category',
-        label: selectedCategory,
+        label: selectedCategoryClean,
         onRemove: () => setSelectedCategory('Todos'),
       });
     }
     if (onlyInStock) {
       chips.push({
         id: 'stock',
-        label: 'En existencia',
+        label: 'Solo disponibles',
         onRemove: () => setOnlyInStock(false),
       });
     }
+    if (selectedGender !== 'all') {
+      chips.push({
+        id: 'gender',
+        label: GENDER_LABELS[selectedGender] || selectedGender,
+        onRemove: () => setSelectedGender('all'),
+      });
+    }
+    if (selectedStrap !== 'all') {
+      const opt = STRAP_OPTIONS.find((s) => s.id === selectedStrap);
+      chips.push({
+        id: 'strap',
+        label: `Correa: ${opt ? opt.label : selectedStrap}`,
+        onRemove: () => setSelectedStrap('all'),
+      });
+    }
+    if (selectedWater !== 'all') {
+      const opt = WATER_OPTIONS.find((w) => w.id === selectedWater);
+      chips.push({
+        id: 'water',
+        label: `Agua: ${opt ? opt.label : selectedWater}`,
+        onRemove: () => setSelectedWater('all'),
+      });
+    }
     if (selectedPriceRange !== 'all') {
-      const range = priceRanges.find(r => r.id === selectedPriceRange);
+      const range = PRICE_RANGES.find((r) => r.id === selectedPriceRange);
       chips.push({
         id: 'price',
         label: range ? range.label : selectedPriceRange,
         onRemove: () => setSelectedPriceRange('all'),
       });
     }
-    if (sortBy !== 'featured') {
-      const sortLabels = {
-        'price-asc': 'Precio (menor)',
-        'price-desc': 'Precio (mayor)',
-        'name-asc': 'Nombre (A-Z)'
-      };
-      chips.push({
-        id: 'sort',
-        label: sortLabels[sortBy] || sortBy,
-        onRemove: () => setSortBy('featured'),
-      });
-    }
     return chips;
-  }, [selectedCategory, onlyInStock, selectedPriceRange, sortBy, setSelectedCategory]);
+  }, [
+    selectedCategoryClean,
+    onlyInStock,
+    selectedGender,
+    selectedStrap,
+    selectedWater,
+    selectedPriceRange,
+    setSelectedCategory,
+  ]);
 
-  // Stock counts
-  const categoryProducts = currentCategory
-    ? brandData.products.filter((product) => product.categorySlug === currentCategory.slug)
-    : brandData.products;
-  const categoryCards = catalogCards(categoryProducts, brandKey);
-  const inStockCount = categoryCards.filter((c) => c.inStock).length;
-  const outOfStockCount = categoryCards.length - inStockCount;
+  const activeFiltersCount = appliedFilters.length;
+  const hasActiveFilters = activeFiltersCount > 0;
 
-  // Helper for capitalizing the first letter of each word
-  const toTitleCase = (str) => {
-    if (!str) return '';
-    return str
-      .split(' ')
-      .map(word => word ? word.charAt(0).toUpperCase() + word.slice(1) : '')
-      .join(' ');
-  };
-
-  // Editorial Title & Description matching requested layout
+  // Editorial Title & Description
   const headerTitle = useMemo(() => {
-    if (selectedCategory) return `${brandData.name} · ${toTitleCase(selectedCategory)}`;
+    if (selectedCategoryClean) return `${brandData.name} · ${selectedCategoryClean}`;
     return brandData.name;
-  }, [brandData, selectedCategory]);
+  }, [brandData.name, selectedCategoryClean]);
 
   const headerDescription = useMemo(() => {
     if (brandData.description) return brandData.description;
     if (brandKey === 'casio') {
-      return 'Explora la legendaria gama de relojes Casio. Desde la máxima resistencia Carbon Core Guard y protección extrema de G-SHOCK, hasta la sofisticación de Edifice y la elegancia retro de la línea Vintage. Precisión de ingeniería japonesa concebida para superar cualquier desafío.';
+      return 'Explora la legendaria gama de relojes Casio. Desde la máxima resistencia Carbon Core Guard de G-SHOCK hasta la precisión de EDIFICE y los clásicos digitales de siempre. Ingeniería japonesa original disponible en Venezuela.';
     }
     if (brandKey === 'cubitt') {
-      return 'Descubre la última tecnología en smartwatches Cubitt con pantallas AMOLED de alta definición, GPS integrado y sensores avanzados de salud. Diseñados para potenciar tus entrenamientos y acompañar tu ritmo diario.';
+      return 'Descubre smartwatches Cubitt con pantallas AMOLED y GPS integrado, junto a su línea de audio, termos térmicos y accesorios diseñados para potenciar tu rutina diaria.';
     }
     if (brandKey === 'omri') {
-      return 'Diseño vanguardista, ingeniería meticulosa y acabados premium. Cada pieza de la línea Omri combina innovación funcional con una estética refinada concebida para destacar con sobriedad y distinción.';
+      return 'Diseño funcional, ingeniería meticulosa y acabados sobrios. Cada pieza de la línea Omri combina utilidad cotidiana con una estética limpia y atemporal.';
     }
     return brandData.tagline;
   }, [brandKey, brandData]);
@@ -257,20 +438,18 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
     applyMeta(
       catalogMeta({
         brandName: brandData.name,
-        categoryName: currentCategory?.name,
+        categoryName: selectedCategoryClean || currentCategory?.name,
         description: headerDescription,
         image: metaImage,
       }),
     );
-  }, [brandData.name, currentCategory, headerDescription, metaImage]);
+  }, [brandData.name, currentCategory, selectedCategoryClean, headerDescription, metaImage]);
 
   return (
     <main className="catalog-page-wrapper">
-
-      {/* Editorial Header (Omri Version with Back, Breadcrumbs, Uppercase Title, Superscript Count & Description) */}
+      {/* Editorial Header */}
       <section className="catalog-editorial-header">
         <div className="catalog-container">
-          {/* Top navigation row: Breadcrumbs */}
           <div className="catalog-editorial-nav">
             <nav className="catalog-breadcrumbs" aria-label="Miga de pan">
               <Link to="/" className="catalog-crumb-link">
@@ -283,50 +462,111 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
               >
                 {brandData.name}
               </Link>
-              {selectedCategory && (
+              {selectedCategoryClean && (
                 <>
                   <span className="catalog-crumb-divider">/</span>
-                  <span className="catalog-crumb-current">{selectedCategory}</span>
+                  <span className="catalog-crumb-current">{selectedCategoryClean}</span>
                 </>
               )}
             </nav>
           </div>
 
-          {/* Bold Uppercase Heading */}
           <div className="catalog-editorial-title-box">
-            <h1 className="catalog-editorial-title">
-              {headerTitle}
-            </h1>
+            <h1 className="catalog-editorial-title">{headerTitle}</h1>
           </div>
 
-          {/* Editorial Description Text */}
-          <p className="catalog-editorial-description">
-            {headerDescription}
-          </p>
+          <p className="catalog-editorial-description">{headerDescription}</p>
         </div>
       </section>
 
-      {/* Main Catalog Content: Top Toolbar & Full-Width 4-Column Grid */}
+      {/* Horizontal Collection Pills Bar */}
+      {orderedCategories.length > 1 && (
+        <section className="catalog-collections-section" aria-label="Colecciones">
+          <div className="catalog-container">
+            <div className="catalog-collections-track" role="tablist" aria-label="Filtrar por colección">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!selectedCategory}
+                className={`catalog-collection-pill ${!selectedCategory ? 'is-active' : ''}`}
+                onClick={() => setSelectedCategory('Todos')}
+              >
+                Todos
+              </button>
+              {orderedCategories.map((category) => {
+                const count = categoryCounts.get(category.slug) || 0;
+                if (count === 0) return null;
+                const clean = cleanCategoryName(category.name, category.slug);
+                const active = selectedCategory === category.name;
+                return (
+                  <button
+                    key={category.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className={`catalog-collection-pill ${active ? 'is-active' : ''}`}
+                    onClick={() => setSelectedCategory(category.name)}
+                  >
+                    {clean}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Main Catalog Content: Control Bar, Active Chips & Editorial Grid */}
       <section className="catalog-content-section">
         <div className="catalog-container">
-
-          {/* Toolbar: Filter & Sort button on top-right */}
+          {/* Toolbar */}
           <div className="catalog-toolbar">
-            <button
-              type="button"
-              className="filter-sort-trigger-btn"
-              onClick={() => setIsFilterDrawerOpen(true)}
-              aria-label="Abrir panel de filtros y orden"
-            >
-              <span className="filter-sort-text">Filtrar y ordenar</span>
-              <SlidersHorizontal size={15} strokeWidth={2.2} className="filter-sort-icon" />
-              {activeFiltersCount > 0 && (
-                <span className="filter-sort-badge">{activeFiltersCount}</span>
-              )}
-            </button>
+            <div className="catalog-toolbar-left">
+              <p className="catalog-toolbar-count" aria-live="polite">
+                {filteredCards.length === 0
+                  ? '0 resultados'
+                  : `${filteredCards.length} ${filteredCards.length === 1 ? 'modelo' : 'modelos'}`}
+              </p>
+            </div>
+
+            <div className="catalog-toolbar-right">
+              <button
+                type="button"
+                className="filter-sort-trigger-btn"
+                onClick={() => setIsFilterDrawerOpen(true)}
+                aria-label="Abrir panel de filtros y orden"
+              >
+                <SlidersHorizontal size={15} strokeWidth={2.2} className="filter-sort-icon" />
+                <span className="filter-sort-text">Filtrar y ordenar</span>
+                {activeFiltersCount > 0 && (
+                  <span className="filter-sort-badge">{activeFiltersCount}</span>
+                )}
+              </button>
+            </div>
           </div>
 
-          {/* Full-Width 4-Column Products Grid */}
+          {/* Visible Active Filter Chips above Grid */}
+          {appliedFilters.length > 0 && (
+            <div className="catalog-active-chips" aria-label="Filtros aplicados">
+              {appliedFilters.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  className="catalog-active-chip"
+                  onClick={chip.onRemove}
+                  title={`Quitar filtro ${chip.label}`}
+                >
+                  <span>{chip.label}</span>
+                  <X size={12} strokeWidth={2.5} aria-hidden="true" />
+                </button>
+              ))}
+              <button type="button" className="catalog-clear-inline" onClick={resetFilters}>
+                Limpiar todo
+              </button>
+            </div>
+          )}
+
+          {/* Products Grid */}
           {filteredCards.length > 0 ? (
             <div className="catalog-grid">
               {filteredCards.map((card) => (
@@ -338,21 +578,21 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
               <div className="empty-icon-circle">
                 <SlidersHorizontal size={28} />
               </div>
-              <h3 className="empty-title">No hay productos disponibles</h3>
+              <h3 className="empty-title">No hay productos con esa combinación</h3>
               <p className="empty-desc">
-                No encontramos productos con los filtros seleccionados para {brandData.name}.
+                Prueba quitando algún filtro para explorar todos los modelos disponibles de{' '}
+                {brandData.name}.
               </p>
-              <button className="empty-reset-btn" onClick={resetFilters}>
+              <button type="button" className="empty-reset-btn" onClick={resetFilters}>
                 Restablecer filtros
               </button>
             </div>
           )}
-
         </div>
       </section>
 
       {/* =========================================================================
-          FILTER & SORT SLIDE-OVER DRAWER (ADIDAS / OMRI PREMIUM STYLE)
+          FILTER & SORT SLIDE-OVER DRAWER (OMRI PREMIUM STYLE)
           ========================================================================= */}
       <div
         className={`catalog-drawer-overlay ${isFilterDrawerOpen ? 'is-open' : ''}`}
@@ -366,16 +606,11 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
         role="dialog"
         aria-modal="true"
       >
-        {/* Drawer Header */}
         <div className="catalog-drawer-header">
           <h2 className="catalog-drawer-title">FILTRAR Y ORDENAR</h2>
           <div className="catalog-drawer-header-actions">
             {hasActiveFilters && (
-              <button
-                type="button"
-                className="catalog-drawer-clear-btn"
-                onClick={resetFilters}
-              >
+              <button type="button" className="catalog-drawer-clear-btn" onClick={resetFilters}>
                 Limpiar todo
               </button>
             )}
@@ -390,10 +625,7 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
           </div>
         </div>
 
-        {/* Drawer Scrollable Content */}
         <div className="catalog-drawer-body">
-
-          {/* Applied filters section */}
           {appliedFilters.length > 0 && (
             <div className="drawer-applied-section">
               <h3 className="drawer-section-heading">Filtros aplicados</h3>
@@ -415,56 +647,29 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
             </div>
           )}
 
-          {/* Section: Sort by (Open by default) */}
+          {/* Ordenar por */}
           <FilterSection title="Ordenar por" isOpen={sortOpen} onToggle={() => setSortOpen(!sortOpen)}>
-            <label className="filter-checkbox-label">
-              <input
-                type="radio"
-                name="drawer-sort"
-                className="filter-checkbox-input"
-                checked={sortBy === 'featured'}
-                onChange={() => setSortBy('featured')}
-              />
-              <span className="filter-custom-checkbox filter-custom-radio" />
-              <span className="filter-checkbox-text">Destacados</span>
-            </label>
-            <label className="filter-checkbox-label">
-              <input
-                type="radio"
-                name="drawer-sort"
-                className="filter-checkbox-input"
-                checked={sortBy === 'price-asc'}
-                onChange={() => setSortBy('price-asc')}
-              />
-              <span className="filter-custom-checkbox filter-custom-radio" />
-              <span className="filter-checkbox-text">Menor precio</span>
-            </label>
-            <label className="filter-checkbox-label">
-              <input
-                type="radio"
-                name="drawer-sort"
-                className="filter-checkbox-input"
-                checked={sortBy === 'price-desc'}
-                onChange={() => setSortBy('price-desc')}
-              />
-              <span className="filter-custom-checkbox filter-custom-radio" />
-              <span className="filter-checkbox-text">Mayor precio</span>
-            </label>
-            <label className="filter-checkbox-label">
-              <input
-                type="radio"
-                name="drawer-sort"
-                className="filter-checkbox-input"
-                checked={sortBy === 'name-asc'}
-                onChange={() => setSortBy('name-asc')}
-              />
-              <span className="filter-custom-checkbox filter-custom-radio" />
-              <span className="filter-checkbox-text">Nombre (A - Z)</span>
-            </label>
+            {SORT_OPTIONS.map((opt) => (
+              <label key={opt.id} className="filter-checkbox-label">
+                <input
+                  type="radio"
+                  name="drawer-sort"
+                  className="filter-checkbox-input"
+                  checked={sortBy === opt.id}
+                  onChange={() => setSortBy(opt.id)}
+                />
+                <span className="filter-custom-checkbox filter-custom-radio" />
+                <span className="filter-checkbox-text">{opt.label}</span>
+              </label>
+            ))}
           </FilterSection>
 
-          {/* Section: Disponibilidad */}
-          <FilterSection title="Disponibilidad" isOpen={availOpen} onToggle={() => setAvailOpen(!availOpen)}>
+          {/* Disponibilidad */}
+          <FilterSection
+            title="Disponibilidad"
+            isOpen={availOpen}
+            onToggle={() => setAvailOpen(!availOpen)}
+          >
             <label className="filter-checkbox-label">
               <input
                 type="checkbox"
@@ -488,8 +693,12 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
             </label>
           </FilterSection>
 
-          {/* Section: Categoría */}
-          <FilterSection title="Categoría / Tipo de producto" isOpen={categoryOpen} onToggle={() => setCategoryOpen(!categoryOpen)}>
+          {/* Colección */}
+          <FilterSection
+            title="Colección"
+            isOpen={categoryOpen}
+            onToggle={() => setCategoryOpen(!categoryOpen)}
+          >
             <label className="filter-checkbox-label">
               <input
                 type="radio"
@@ -499,30 +708,145 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
                 onChange={() => setSelectedCategory('Todos')}
               />
               <span className="filter-custom-checkbox filter-custom-radio" />
-              <span className="filter-checkbox-text">Todas ({brandData.products.length})</span>
+              <span className="filter-checkbox-text">Todas ({allBrandCards.length})</span>
             </label>
-            {brandData.categories.map((category) => {
-              const cat = category.name;
-              const count = brandData.products.filter(p => p.categorySlug === category.slug).length;
+            {orderedCategories.map((category) => {
+              const count = categoryCounts.get(category.slug) || 0;
+              if (count === 0) return null;
+              const clean = cleanCategoryName(category.name, category.slug);
               return (
-                <label key={cat} className="filter-checkbox-label">
+                <label key={category.slug} className="filter-checkbox-label">
                   <input
                     type="radio"
                     name="drawer-category"
                     className="filter-checkbox-input"
-                    checked={selectedCategory === cat}
-                    onChange={() => setSelectedCategory(cat)}
+                    checked={selectedCategory === category.name}
+                    onChange={() => setSelectedCategory(category.name)}
                   />
                   <span className="filter-custom-checkbox filter-custom-radio" />
-                  <span className="filter-checkbox-text">{cat} ({count})</span>
+                  <span className="filter-checkbox-text">
+                    {clean} ({count})
+                  </span>
                 </label>
               );
             })}
           </FilterSection>
 
-          {/* Section: Precio */}
-          <FilterSection title="Rango de precio" isOpen={priceOpen} onToggle={() => setPriceOpen(!priceOpen)}>
-            {priceRanges.map((range) => (
+          {/* Género */}
+          {genderFacet.length > 1 && (
+            <FilterSection
+              title="Género"
+              isOpen={genderOpen}
+              onToggle={() => setGenderOpen(!genderOpen)}
+            >
+              <label className="filter-checkbox-label">
+                <input
+                  type="radio"
+                  name="drawer-gender"
+                  className="filter-checkbox-input"
+                  checked={selectedGender === 'all'}
+                  onChange={() => setSelectedGender('all')}
+                />
+                <span className="filter-custom-checkbox filter-custom-radio" />
+                <span className="filter-checkbox-text">Todos ({categoryCards.length})</span>
+              </label>
+              {genderFacet.map((g) => (
+                <label key={g.id} className="filter-checkbox-label">
+                  <input
+                    type="radio"
+                    name="drawer-gender"
+                    className="filter-checkbox-input"
+                    checked={selectedGender === g.id}
+                    onChange={() => setSelectedGender(g.id)}
+                  />
+                  <span className="filter-custom-checkbox filter-custom-radio" />
+                  <span className="filter-checkbox-text">
+                    {g.label} ({g.count})
+                  </span>
+                </label>
+              ))}
+            </FilterSection>
+          )}
+
+          {/* Material de correa */}
+          {strapFacet.length > 1 && (
+            <FilterSection
+              title="Material de correa"
+              isOpen={strapOpen}
+              onToggle={() => setStrapOpen(!strapOpen)}
+            >
+              <label className="filter-checkbox-label">
+                <input
+                  type="radio"
+                  name="drawer-strap"
+                  className="filter-checkbox-input"
+                  checked={selectedStrap === 'all'}
+                  onChange={() => setSelectedStrap('all')}
+                />
+                <span className="filter-custom-checkbox filter-custom-radio" />
+                <span className="filter-checkbox-text">Todos</span>
+              </label>
+              {strapFacet.map((opt) => (
+                <label key={opt.id} className="filter-checkbox-label">
+                  <input
+                    type="radio"
+                    name="drawer-strap"
+                    className="filter-checkbox-input"
+                    checked={selectedStrap === opt.id}
+                    onChange={() => setSelectedStrap(opt.id)}
+                  />
+                  <span className="filter-custom-checkbox filter-custom-radio" />
+                  <span className="filter-checkbox-text">
+                    {opt.label} ({opt.count})
+                  </span>
+                </label>
+              ))}
+            </FilterSection>
+          )}
+
+          {/* Resistencia al agua */}
+          {waterFacet.length > 1 && (
+            <FilterSection
+              title="Resistencia al agua"
+              isOpen={waterOpen}
+              onToggle={() => setWaterOpen(!waterOpen)}
+            >
+              <label className="filter-checkbox-label">
+                <input
+                  type="radio"
+                  name="drawer-water"
+                  className="filter-checkbox-input"
+                  checked={selectedWater === 'all'}
+                  onChange={() => setSelectedWater('all')}
+                />
+                <span className="filter-custom-checkbox filter-custom-radio" />
+                <span className="filter-checkbox-text">Todas</span>
+              </label>
+              {waterFacet.map((opt) => (
+                <label key={opt.id} className="filter-checkbox-label">
+                  <input
+                    type="radio"
+                    name="drawer-water"
+                    className="filter-checkbox-input"
+                    checked={selectedWater === opt.id}
+                    onChange={() => setSelectedWater(opt.id)}
+                  />
+                  <span className="filter-custom-checkbox filter-custom-radio" />
+                  <span className="filter-checkbox-text">
+                    {opt.label} ({opt.count})
+                  </span>
+                </label>
+              ))}
+            </FilterSection>
+          )}
+
+          {/* Rango de precio */}
+          <FilterSection
+            title="Rango de precio"
+            isOpen={priceOpen}
+            onToggle={() => setPriceOpen(!priceOpen)}
+          >
+            {PRICE_RANGES.map((range) => (
               <label key={range.id} className="filter-checkbox-label">
                 <input
                   type="radio"
@@ -532,27 +856,27 @@ function CatalogView({ brandKey, brandData, categorySlug }) {
                   onChange={() => setSelectedPriceRange(range.id)}
                 />
                 <span className="filter-custom-checkbox filter-custom-radio" />
-                <span className="filter-checkbox-text">{range.label}</span>
+                <span className="filter-checkbox-text">
+                  {range.label} ({priceFacetCounts.get(range.id) || 0})
+                </span>
               </label>
             ))}
           </FilterSection>
-
         </div>
 
-        {/* Drawer Sticky Footer CTA */}
         <div className="catalog-drawer-footer">
           <button
             type="button"
             className="drawer-footer-submit-btn"
             onClick={() => setIsFilterDrawerOpen(false)}
           >
-            <span>Ver productos</span>
+            <span>
+              Ver {filteredCards.length} {filteredCards.length === 1 ? 'producto' : 'productos'}
+            </span>
             <ArrowRight size={18} strokeWidth={2.4} />
           </button>
         </div>
-
       </aside>
-
     </main>
   );
 }

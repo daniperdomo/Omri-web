@@ -2,10 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
   ArrowLeft,
   Plus,
-  Minus
+  Minus,
+  ShoppingCart
 } from 'lucide-react';
 import ProductCard from './ProductCard';
 import { availabilityOf } from '../lib/availability';
+import { addToCart } from '../lib/cart';
 import { useCatalog } from '../lib/catalog';
 import { whatsappUrl } from '../lib/contact';
 import { Link, catalogPath, goBack, productPath } from '../lib/router';
@@ -394,15 +396,44 @@ export default function ProductDetailPage({ product }) {
               </div>
               )}
 
-              {/* Orders are closed through WhatsApp until the online store exists */}
+              {/* Primary Add to Cart + Optional WhatsApp assistance */}
               <div className="pdp-cta-group">
-                <a className="pdp-btn-primary" href={orderUrl} target="_blank" rel="noopener noreferrer">
-                  <WhatsAppIcon size={19} />
-                  <span>{orderLabel}</span>
-                </a>
-                <p className="pdp-cta-note">
-                  Te atendemos por WhatsApp para confirmar disponibilidad, forma de pago y envío.
-                </p>
+                {available ? (
+                  <>
+                    <button
+                      type="button"
+                      className="pdp-btn-primary"
+                      onClick={() => addToCart(product, selectedColor, quantity)}
+                    >
+                      <ShoppingCart size={18} strokeWidth={2.2} aria-hidden="true" />
+                      <span>Agregar al carrito</span>
+                    </button>
+                    <a
+                      className="pdp-btn-secondary"
+                      href={orderUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <WhatsAppIcon size={17} />
+                      <span>Pedir con asesor por WhatsApp</span>
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    <a
+                      className="pdp-btn-primary"
+                      href={orderUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <WhatsAppIcon size={19} />
+                      <span>{orderLabel}</span>
+                    </a>
+                    <p className="pdp-cta-note">
+                      Te atendemos por WhatsApp para avisarte apenas vuelva a estar disponible.
+                    </p>
+                  </>
+                )}
               </div>
 
               {/* Editorial Description Text (paragraphs separated by a blank line) */}
