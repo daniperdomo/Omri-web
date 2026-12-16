@@ -12,7 +12,7 @@ const CATEGORIES = [
   { id: 'edifice', name: 'Edifice', brand: 'casio', categories: ['Edifice'], image: '/EFR-539D-1AV_Seq1.webp', compact: true },
   { id: 'smartwatches', name: 'Smartwatches', brand: 'cubitt', categories: ['Smartwatches'], image: '/CT-VIVAP25.webp', compact: true },
   { id: 'termos', name: 'Termos', brand: 'cubitt', categories: ['Termos', 'Hidratación'], image: '/CTHB2400M-33.webp', compact: true },
-  { id: 'difusores', name: 'Difusores', brand: 'omri', categories: ['Difusores', 'Hogar', 'Lifestyle'], image: '/omri_diffuser.webp', compact: true },
+  { id: 'difusores', name: 'Difusores', brand: 'omri', categories: ['Difusores', 'Hogar', 'Lifestyle'], image: '/omri_diffuser_v2.webp', compact: true },
   { id: 'cargadores', name: 'Cargadores', brand: 'omri', categories: ['Cargadores', 'Energía'], image: '/om-25ports.webp' },
   { id: 'cables', name: 'Cables', brand: 'omri', categories: ['Cables', 'Energía'], image: '/cables.webp' },
   { id: 'audifonos', name: 'Audífonos', brand: 'cubitt', categories: ['Audífonos', 'Audio'], image: '/CT-PWANC4V.webp' },
