@@ -5063,6 +5063,397 @@ button {
 }
 
 /* ==========================================================================
+   OMRI EDITORIAL INFO & LEGAL PAGES (/nosotros, /garantia, /terminos, /privacidad)
+   ========================================================================== */
+.info-page {
+  background: #ffffff;
+  color: #1c1c1c;
+  padding: 56px 0 96px;
+}
+
+.info-container {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+
+.info-header {
+  margin-top: 24px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.info-kicker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 12px;
+}
+
+.info-title {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: #111111;
+  margin: 0 0 16px;
+}
+
+.info-lead {
+  font-size: 16px;
+  line-height: 1.65;
+  color: #4b5563;
+  max-width: 68ch;
+  margin: 0 0 14px;
+}
+
+.info-meta {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6b7280;
+  margin: 0;
+}
+
+.info-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 36px;
+}
+
+.info-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.info-tab:hover {
+  border-color: #1c1c1c;
+  color: #111111;
+}
+
+.info-tab.is-active {
+  background: #1c1c1c;
+  border-color: #1c1c1c;
+  color: #ffffff;
+}
+
+.info-body {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.info-section h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: #111111;
+  margin: 0 0 12px;
+}
+
+.info-section p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #374151;
+  margin: 0 0 12px;
+}
+
+.info-section p:last-child {
+  margin-bottom: 0;
+}
+
+.info-section code {
+  font-size: 13.5px;
+  background: #f4f5f6;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.info-inline-link {
+  color: #111111;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.info-placeholder {
+  display: inline;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-weight: 600;
+  font-size: 0.94em;
+}
+
+.info-highlight-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: var(--omri-cream-light);
+  border: 1px solid var(--omri-cream);
+}
+
+.info-highlight-box__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1c1c1c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.info-highlight-box h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111111;
+  margin: 0 0 6px;
+}
+
+.info-highlight-box p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #374151;
+}
+
+.info-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.info-pillar-card {
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid #ececec;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.info-pillar-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  color: #1c1c1c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-pillar-card h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #111111;
+  margin: 0;
+}
+
+.info-pillar-card p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #4b5563;
+  margin: 0;
+}
+
+.info-stores-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 14px;
+}
+
+.info-store-card {
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.info-store-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #111111;
+}
+
+.info-store-card__head h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.info-store-hours {
+  font-size: 13.5px !important;
+  color: #6b7280 !important;
+}
+
+.info-check-list,
+.info-bullet-list,
+.info-step-list {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #374151;
+}
+
+.info-check-list {
+  list-style: none;
+}
+
+.info-check-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.info-check-list svg {
+  color: #15803d;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+.info-bullet-list {
+  padding-left: 20px;
+}
+
+.info-step-list {
+  padding-left: 22px;
+}
+
+.info-brand-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.info-brand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: var(--radius-btn);
+  border: 1px solid #1c1c1c;
+  color: #1c1c1c;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.info-brand-btn:hover {
+  background: #1c1c1c;
+  color: #ffffff;
+}
+
+.info-contact-card {
+  margin-top: 52px;
+  padding: 28px;
+  border-radius: 16px;
+  background: #f7f7f7;
+  border: 1px solid #e8e8e8;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.info-contact-card__copy h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: #111111;
+  margin: 0 0 6px;
+}
+
+.info-contact-card__copy p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #4b5563;
+  margin: 0;
+}
+
+.info-contact-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.info-contact-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(28, 28, 28, 0.18);
+  background: #ffffff;
+  color: #1c1c1c;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.info-contact-btn:hover {
+  border-color: #1c1c1c;
+}
+
+.info-contact-btn.is-primary {
+  background: #1c1c1c;
+  border-color: #1c1c1c;
+  color: #ffffff;
+}
+
+.info-contact-btn.is-primary:hover {
+  background: #000000;
+}
+
+@media (max-width: 820px) {
+  .info-page {
+    padding: 36px 0 68px;
+  }
+
+  .info-container {
+    padding: 0 22px;
+  }
+
+  .info-pillars-grid,
+  .info-stores-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
    OMRI MINIMALIST SLIDE-OVER BAG DRAWER
    ========================================================================== */
 .omri-cart-overlay {

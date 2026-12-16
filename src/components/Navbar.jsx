@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ShoppingCart, User, ChevronRight, ChevronLeft, X } from 'lucide-react';
-import { openCart, useCart } from '../lib/cart';
+import { Search, ChevronRight, ChevronLeft, X } from 'lucide-react';
 import { normalizeText, useCatalog } from '../lib/catalog';
 import { Link, catalogPath, navigate, productPath } from '../lib/router';
 import SearchOverlay from './SearchOverlay';
@@ -115,11 +114,6 @@ function brandMenuFromCatalog(brand) {
 
 export default function Navbar({ activeBrand = null }) {
   const catalog = useCatalog();
-  const { items: cartItems } = useCart();
-  const totalCartItems = useMemo(
-    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
-    [cartItems],
-  );
   const casioBrand = catalog.status === 'ready' ? catalog.data.brands.casio : null;
   const casioMenu = useMemo(() => brandMenuFromCatalog(casioBrand), [casioBrand]);
   const cubittBrand = catalog.status === 'ready' ? catalog.data.brands.cubitt : null;
@@ -205,7 +199,6 @@ export default function Navbar({ activeBrand = null }) {
 
   const secondaryCategories = [
     { name: 'Explorar', to: '/mapa-del-sitio' },
-    { name: 'Nosotros', href: '#nosotros' },
   ];
 
   const getMobileSubItems = (brandName) => {
@@ -280,21 +273,6 @@ export default function Navbar({ activeBrand = null }) {
           <div className="nav-actions">
             <button type="button" className="icon-btn" aria-label="Buscar productos" onClick={openSearch}>
               <Search size={21} />
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={totalCartItems > 0 ? `Abrir mi carrito (${totalCartItems})` : 'Abrir mi carrito'}
-              onClick={() => {
-                closeAllMenus();
-                openCart();
-              }}
-            >
-              <ShoppingCart size={20} />
-              {totalCartItems > 0 && <span className="badge-cart">{totalCartItems}</span>}
-            </button>
-            <button type="button" className="icon-btn nav-desktop" aria-label="Cuenta de usuario">
-              <User size={21} />
             </button>
             <button
               type="button"
@@ -461,31 +439,7 @@ export default function Navbar({ activeBrand = null }) {
                 ))}
               </nav>
 
-              <div className="mob-menu__cta-block">
-                <p className="mob-menu__cta-text">
-                  Hazte miembro de Omri para obtener los mejores productos, inspiración y novedades de tecnología y estilo. <strong>Más información</strong>
-                </p>
-                <div className="mob-menu__cta-buttons">
-                  <button className="mob-menu__btn mob-menu__btn--primary">Únete</button>
-                  <button className="mob-menu__btn mob-menu__btn--secondary">Iniciar sesión</button>
-                </div>
-              </div>
-
               <nav className="mob-menu__utility" aria-label="Utilidades">
-                <button
-                  type="button"
-                  className="mob-menu__utility-link mob-menu__utility-link--button"
-                  onClick={() => {
-                    closeAllMenus();
-                    openCart();
-                  }}
-                >
-                  <ShoppingCart size={18} strokeWidth={1.6} />
-                  <span>Mi carrito</span>
-                  {totalCartItems > 0 && (
-                    <span className="mob-menu__utility-badge">{totalCartItems}</span>
-                  )}
-                </button>
                 <button type="button" className="mob-menu__utility-link mob-menu__utility-link--button" onClick={openSearch}>
                   <Search size={18} strokeWidth={1.6} />
                   Buscar productos

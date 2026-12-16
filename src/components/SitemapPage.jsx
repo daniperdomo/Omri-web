@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { useCatalog } from '../lib/catalog';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, whatsappUrl } from '../lib/contact';
+import { INSTAGRAM_URL, whatsappUrl } from '../lib/contact';
 import { Link, catalogPath } from '../lib/router';
 import { applyMeta, sitemapMeta } from '../lib/seo';
 
@@ -75,18 +75,13 @@ export default function SitemapPage() {
             label="Omri"
             items={[
               { label: 'Inicio', to: '/' },
-              { label: 'Nuestra historia', to: '#historia', hash: true },
-              { label: 'Empleo', to: '#empleo', hash: true },
             ]}
           />
           <SitemapGroup
             label="Asistencia"
             items={[
-              { label: 'Garantía & Devoluciones', to: '#garantia', hash: true },
               { label: 'WhatsApp', to: whatsappHref, external: true },
-              { label: `Instagram (${INSTAGRAM_HANDLE})`, to: INSTAGRAM_URL, external: true },
-              { label: 'Términos de uso', to: '#terminos', hash: true },
-              { label: 'Política de privacidad', to: '#privacidad', hash: true },
+              { label: 'Instagram', to: INSTAGRAM_URL, external: true },
             ]}
           />
         </section>

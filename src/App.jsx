@@ -7,12 +7,10 @@ import CategoriesSection from './components/CategoriesSection';
 import { CatalogStatus } from './components/CatalogStatus';
 import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
-import CartDrawer from './components/CartDrawer';
 
 const CatalogPage = lazy(() => import('./components/CatalogPage'));
 const ProductDetailPage = lazy(() => import('./components/ProductDetailPage'));
 const SitemapPage = lazy(() => import('./components/SitemapPage'));
-const CheckoutPage = lazy(() => import('./components/CheckoutPage'));
 import { findProductBySlug, useCatalog } from './lib/catalog';
 import { Link, navigate, parseRoute, usePathname } from './lib/router';
 import { applyMeta, homeMeta } from './lib/seo';
@@ -37,11 +35,9 @@ export default function App() {
     route.name === 'product' && catalog.status === 'ready' ? findProductBySlug(catalog.data, route.slug) : null;
   const activeBrand = route.name === 'catalog' ? route.brand : product?.brand ?? null;
 
-  const isCheckout = route.name === 'checkout';
-
   return (
     <div className="app-container">
-      {!isCheckout && <Navbar activeBrand={activeBrand} />}
+      <Navbar activeBrand={activeBrand} />
 
       <ErrorBoundary resetKey={pathname}>
         {route.name === 'home' && <HomePage />}
@@ -51,13 +47,11 @@ export default function App() {
           )}
           {route.name === 'product' && <ProductRoute catalog={catalog} product={product} />}
           {route.name === 'sitemap' && <SitemapPage />}
-          {route.name === 'checkout' && <CheckoutPage />}
         </Suspense>
         {route.name === 'not-found' && <NotFound />}
       </ErrorBoundary>
 
-      {!isCheckout && <Footer />}
-      <CartDrawer />
+      <Footer />
     </div>
   );
 }

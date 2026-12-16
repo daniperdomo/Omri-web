@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart } from 'lucide-react';
 import { availabilityOf, defaultVariant } from '../lib/availability';
-import { addToCart } from '../lib/cart';
 import { whatsappUrl } from '../lib/contact';
 import {
   GENDER_LABELS,
@@ -196,32 +194,17 @@ export default function ProductCard({ product, color = null }) {
           {vesText && <p className="omri-card-ves">{vesText}</p>}
         </div>
 
-        {/* Add to Cart / Consult CTA pinned cleanly to bottom of row */}
+        {/* WhatsApp Order / Consult CTA pinned cleanly to bottom of row */}
         <div className="omri-card-cta-wrap">
-          {available ? (
-            <button
-              type="button"
-              className="omri-card-cta-btn"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                addToCart(product, selectedColor, 1);
-              }}
-            >
-              <ShoppingCart size={14} strokeWidth={2.2} aria-hidden="true" />
-              <span>Agregar al carrito</span>
-            </button>
-          ) : (
-            <a
-              href={orderHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="omri-card-cta-btn is-secondary"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <span>Consultar</span>
-            </a>
-          )}
+          <a
+            href={orderHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`omri-card-cta-btn${available ? '' : ' is-secondary'}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span>{available ? 'Pedir por WhatsApp' : 'Consultar'}</span>
+          </a>
         </div>
       </div>
     </article>

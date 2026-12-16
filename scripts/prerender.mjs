@@ -15,6 +15,7 @@ import { catalogMeta, homeMeta, productMeta, renderHeadTags, sitemapMeta } from 
 const CF_ASSETS = path.resolve('.cloudflare/output/v1/workers/default/assets');
 const DIST = existsSync(path.join(CF_ASSETS, 'index.html')) ? CF_ASSETS : path.resolve('dist');
 const SEO_BLOCK = /<!-- seo -->[\s\S]*?<!-- \/seo -->/;
+const HIDDEN_BRAND_SLUGS = new Set(['genericos']);
 
 const env = { ...loadEnv('production', process.cwd(), ''), ...process.env };
 const siteUrl = (env.SITE_URL || env.CF_PAGES_URL || '').replace(/\/$/, '');
@@ -46,14 +47,15 @@ async function fetchCatalog() {
 }
 
 function pages({ brands, categories, products }) {
-  const brandById = new Map(brands.map((b) => [b.id, b]));
+  const visibleBrands = brands.filter((b) => !HIDDEN_BRAND_SLUGS.has(String(b.slug || '').toLowerCase()));
+  const brandById = new Map(visibleBrands.map((b) => [b.id, b]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const list = [
     { route: '/', meta: homeMeta() },
     { route: '/mapa-del-sitio', meta: sitemapMeta() },
   ];
 
-  for (const brand of brands) {
+  for (const brand of visibleBrands) {
     const brandProducts = products.filter((p) => brandById.get(categoryById.get(p.category_id)?.brand_id) === brand);
     list.push({
       route: `/${brand.slug}`,
@@ -116,7 +118,7 @@ async function main() {
     if (route === '/') {
       html = html.replace(
         '</head>',
-        `    <link rel="preload" as="image" href="/slide1-hero.webp" type="image/webp" fetchpriority="high" />\n  </head>`,
+        `    <link rel="preload" as="image" href="/slide4-hero.webp" type="image/webp" fetchpriority="high" />\n  </head>`,
       );
     }
     const dir = path.join(DIST, ...route.split('/').filter(Boolean));

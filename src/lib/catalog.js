@@ -23,6 +23,8 @@ const VARIANT_COLUMNS = 'id, sku, name, hex, sort_order, in_stock';
 // Sin database/disponibilidad_variantes.sql la columna in_stock no existe.
 const LEGACY_VARIANT_COLUMNS = 'id, sku, name, hex, sort_order';
 const UNDEFINED_COLUMN = '42703';
+// Marcas internas del POS que no deben mostrarse en la tienda pública.
+const HIDDEN_BRAND_SLUGS = new Set(['genericos']);
 
 function fetchProducts(variantColumns) {
   return client
@@ -119,6 +121,7 @@ async function fetchCatalog() {
   const brands = {};
   const brandById = {};
   for (const b of brandsRes.data) {
+    if (HIDDEN_BRAND_SLUGS.has(String(b.slug || '').toLowerCase())) continue;
     const entry = {
       name: b.name,
       slug: b.slug,

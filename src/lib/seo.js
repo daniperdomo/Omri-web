@@ -21,6 +21,37 @@ export function sitemapMeta() {
   };
 }
 
+export const INFO_PAGES_META = {
+  nosotros: {
+    title: 'Nosotros | Omri',
+    description:
+      'Conoce a Omri en Venezuela: distribuidores autorizados de Casio y Cubitt, accesorios propios y envíos a todo el país.',
+    image: DEFAULT_IMAGE,
+  },
+  garantia: {
+    title: 'Garantía y Devoluciones | Omri',
+    description:
+      'Política de garantía de 1 año por defectos de fábrica con factura para Casio y Cubitt, cambios y devoluciones en Omri.',
+    image: DEFAULT_IMAGE,
+  },
+  terminos: {
+    title: 'Términos de uso | Omri',
+    description:
+      'Términos y condiciones de compra en Omri: precios en USD y bolívares a tasa BCV, Pago Móvil BDV y envíos ZOOM.',
+    image: DEFAULT_IMAGE,
+  },
+  privacidad: {
+    title: 'Política de privacidad | Omri',
+    description:
+      'Cómo protegemos y utilizamos tus datos personales al comprar en la tienda oficial de Omri en Venezuela.',
+    image: DEFAULT_IMAGE,
+  },
+};
+
+export function infoPageMeta(page) {
+  return INFO_PAGES_META[page] || homeMeta();
+}
+
 export function homeMeta() {
   return { title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, image: DEFAULT_IMAGE };
 }

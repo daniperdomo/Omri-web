@@ -1,5 +1,6 @@
 import { productMeta, renderHeadTags } from '../src/lib/seo.js';
 
+const COMING_SOON = false;
 const PREVIEW_COOKIE = 'omri_preview';
 const PREVIEW_TOKEN = 'omri-9x4k2m';
 const PUBLIC_ASSETS = new Set(['/isotipo-negro-omri.png', '/logo-negro-omri.png', '/favicon.ico']);
@@ -10,6 +11,7 @@ const ZOOM_CACHE_TTL_SECONDS = 86400; // 24 horas para catálogo de estados/ciud
 const SEO_CACHE_TTL_SECONDS = 1800; // 30 minutos para vistas previas de bots
 const SITEMAP_CACHE_TTL_SECONDS = 3600; // 1 hora para sitemap.xml
 const CANONICAL_ORIGIN = 'https://omrivzla.com';
+const HIDDEN_BRAND_SLUGS = new Set(['genericos']);
 const SEO_BLOCK = /<!-- seo -->[\s\S]*?<!-- \/seo -->/;
 const PREVIEW_BOT_RE =
   /whatsapp|facebookexternalhit|facebot|instagram|twitterbot|telegrambot|slackbot|discordbot|linkedinbot|pinterest|googlebot|bingbot|applebot|duckduckbot|yandex|baiduspider|embedly|vkshare|skypeuripreview|meta-externalagent/i;
@@ -419,10 +421,12 @@ function pickProductImage(product, colorId) {
   return (images.find((img) => img.is_primary) || images[0])?.url ?? null;
 }
 
-function withNoindex(response, noindex) {
-  if (!noindex) return response;
+function withSecurityHeaders(response, noindex) {
   const headers = new Headers(response.headers);
-  headers.set('X-Robots-Tag', 'noindex, nofollow');
+  if (!headers.has('X-Content-Type-Options')) headers.set('X-Content-Type-Options', 'nosniff');
+  if (!headers.has('X-Frame-Options')) headers.set('X-Frame-Options', 'DENY');
+  if (!headers.has('Referrer-Policy')) headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (noindex) headers.set('X-Robots-Tag', 'noindex, nofollow');
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -453,12 +457,13 @@ async function handleBotProductSeo(request, env, ctx, url, rawSlug, { isLocal, n
   }
 
   const select =
-    'slug,title,description,price_usd,categories(name,brands(name)),product_variants(id,sort_order,product_images(url,sort_order,is_primary))';
+    'slug,title,description,price_usd,categories(name,brands(slug,name)),product_variants(id,sort_order,product_images(url,sort_order,is_primary))';
   const rows = await supabaseGet(
     `products?slug=eq.${encodeURIComponent(slug)}&select=${encodeURIComponent(select)}&limit=1`,
   );
   const product = rows?.[0];
   if (!product) return null;
+  if (HIDDEN_BRAND_SLUGS.has(String(product.categories?.brands?.slug || '').toLowerCase())) return null;
 
   const baseRes = await env.ASSETS.fetch(new Request(new URL('/', url.origin), { method: 'GET' }));
   if (!baseRes.ok) return null;
@@ -513,11 +518,12 @@ async function handleDynamicSitemap(request, ctx, url, { isLocal, noindex }) {
   if (!brands || !categories || !products) return null;
 
   const siteUrl = isLocal ? url.origin : CANONICAL_ORIGIN;
-  const brandById = new Map(brands.map((b) => [b.id, b]));
+  const visibleBrands = brands.filter((b) => !HIDDEN_BRAND_SLUGS.has(String(b.slug || '').toLowerCase()));
+  const brandById = new Map(visibleBrands.map((b) => [b.id, b]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const routes = ['/', '/mapa-del-sitio'];
 
-  for (const brand of brands) routes.push(`/${brand.slug}`);
+  for (const brand of visibleBrands) routes.push(`/${brand.slug}`);
   for (const category of categories) {
     const brand = brandById.get(category.brand_id);
     if (brand) routes.push(`/${brand.slug}/${category.slug}`);
@@ -559,7 +565,7 @@ async function serveApp(request, env, ctx, url, options) {
   }
 
   const response = await env.ASSETS.fetch(request);
-  return withNoindex(response, options.noindex);
+  return withSecurityHeaders(response, options.noindex);
 }
 
 const WHATSAPP_VERIFY_TOKEN_DEFAULT = 'omri_wa_verify_2026';
@@ -685,7 +691,12 @@ export default {
       return serveApp(request, env, ctx, url, { isLocal: true, noindex: false });
     }
 
-    // Si tiene la cookie privada o pide el logo/isotipo/favicon, servir el sitio real
+    // Modo público activo: servir la tienda real a todos los visitantes e indexable por buscadores
+    if (!COMING_SOON) {
+      return serveApp(request, env, ctx, url, { isLocal: false, noindex: false });
+    }
+
+    // Modo mantenimiento ("Trabajo en proceso"): solo visible con cookie privada
     if (hasPreviewCookie(request) || PUBLIC_ASSETS.has(url.pathname)) {
       return serveApp(request, env, ctx, url, { isLocal: false, noindex: true });
     }

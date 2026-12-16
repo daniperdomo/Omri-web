@@ -1,5 +1,5 @@
 import React from 'react';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, whatsappUrl } from '../lib/contact';
+import { INSTAGRAM_URL, whatsappUrl } from '../lib/contact';
 import { Link } from '../lib/router';
 
 export default function Footer() {
@@ -14,8 +14,8 @@ export default function Footer() {
           <div className="footer-column">
             <h4 className="footer-col-title">Omri</h4>
             <ul className="footer-links">
-              <li><a href="#historia">Nuestra historia</a></li>
-              <li><a href="#empleo">Empleo</a></li>
+              <li><Link to="/">Inicio</Link></li>
+              <li><Link to="/mapa-del-sitio">Explorar catálogo</Link></li>
             </ul>
           </div>
 
@@ -33,7 +33,6 @@ export default function Footer() {
           <div className="footer-column">
             <h4 className="footer-col-title">Asistencia</h4>
             <ul className="footer-links">
-              <li><a href="#garantia">Garantía & Devoluciones</a></li>
               <li>
                 <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
                   WhatsApp
@@ -41,7 +40,7 @@ export default function Footer() {
               </li>
               <li>
                 <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
-                  Instagram ({INSTAGRAM_HANDLE})
+                  Instagram
                 </a>
               </li>
             </ul>
@@ -53,10 +52,6 @@ export default function Footer() {
           <p className="legal-copy">©2026 Omri. Reservados todos los derechos</p>
           <span className="legal-divider" aria-hidden="true">|</span>
           <nav className="legal-links" aria-label="Legal">
-            <a href="#terminos">Términos de uso</a>
-            <span className="legal-divider" aria-hidden="true">|</span>
-            <a href="#privacidad">Política de privacidad</a>
-            <span className="legal-divider" aria-hidden="true">|</span>
             <Link to="/mapa-del-sitio">Mapa del sitio</Link>
           </nav>
         </div>
